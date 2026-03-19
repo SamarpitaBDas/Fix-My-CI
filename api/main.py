@@ -16,8 +16,9 @@ from utils.gitlab_api import GitLabAPI
 
 app = FastAPI(title="Fix My CI", version="1.0.0")
 
-# Mount frontend static files
-app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
+# Mount frontend static files (only if directory exists)
+if os.path.exists("frontend/static"):
+    app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
 
 
 class WebhookPayload(BaseModel):
