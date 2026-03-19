@@ -16,6 +16,10 @@ from utils.gitlab_api import GitLabAPI
 
 app = FastAPI(title="Fix My CI", version="1.0.0")
 
+# Mount assets folder
+if os.path.exists("assets"):
+    app.mount("/assets", StaticFiles(directory="assets"), name="assets")
+
 # Mount frontend static files (only if directory exists)
 if os.path.exists("frontend/static"):
     app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
