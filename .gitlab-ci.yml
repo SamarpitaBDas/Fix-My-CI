@@ -1,0 +1,49 @@
+stages:
+  - install
+  - test
+  - build
+  - deploy
+
+variables:
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+
+cache:
+  paths:
+    - .cache/pip
+
+install-deps:
+  stage: install
+  image: python:3.11-slim
+  script:
+    - pip install -r requirements.txt
+  artifacts:
+    paths:
+      - .cache/pip
+
+run-tests:
+  stage: test
+  image: python:3.11-slim
+  script:
+    - pip install -r requirements.txt
+    - pytest tests/ -v --tb=short
+  coverage: '/TOTAL.*\s+(\d+%)$/'
+
+build-docker:
+  stage: build
+  image: docker:24.0
+  services:
+    - docker:24.0-dind
+  script:
+    - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA .
+    - docker push $CI_REGISTRY_IMAGE:$CI_COMMIT_SHA
+  only:
+    - main
+
+deploy-staging:
+  stage: deploy
+  script:
+    - echo "Deploying to staging..."
+  environment:
+    name: staging
+  only:
+    - main
