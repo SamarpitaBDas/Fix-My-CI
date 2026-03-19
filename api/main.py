@@ -50,7 +50,7 @@ fix_statuses: dict[str, FixStatus] = {}
 
 @app.get("/", response_class=HTMLResponse)
 async def root():
-    with open("frontend/index.html") as f:
+    with open("frontend/index.html", encoding="utf-8") as f:
         return f.read()
 
 
