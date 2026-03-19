@@ -3,34 +3,31 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fix My CI — AI Pipeline Repair Agent</title>
+<title>Fix My CI — Pipeline Repair Agent</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&display=swap');
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
   :root {
-    --bg: #0a0c10;
-    --surface: #111318;
-    --surface2: #181c24;
-    --surface3: #1e2330;
-    --border: rgba(255,255,255,0.07);
-    --border2: rgba(255,255,255,0.12);
-    --text: #e8eaf0;
-    --text2: #8b8fa8;
-    --text3: #5a5e72;
-    --red: #ff4b4b;
-    --red-dim: rgba(255,75,75,0.12);
-    --green: #00d084;
-    --green-dim: rgba(0,208,132,0.1);
-    --amber: #f5a623;
-    --amber-dim: rgba(245,166,35,0.12);
-    --blue: #4d9fff;
-    --blue-dim: rgba(77,159,255,0.1);
-    --purple: #a855f7;
-    --purple-dim: rgba(168,85,247,0.12);
-    --mono: 'JetBrains Mono', monospace;
-    --sans: 'Syne', sans-serif;
+    --bg: #ffffff;
+    --surface: #f8f9fa;
+    --surface2: #f0f2f5;
+    --border: #e1e4e8;
+    --border2: #d0d7de;
+    --text: #24292f;
+    --text2: #57606a;
+    --text3: #8c959f;
+    --red: #da3633;
+    --red-dim: #ffebe6;
+    --green: #1a7f37;
+    --green-dim: #dafbe1;
+    --amber: #9e6a03;
+    --amber-dim: #fff8c5;
+    --blue: #0969da;
+    --blue-dim: #ddf4ff;
+    --mono: 'Fira Code', monospace;
+    --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
   body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
@@ -38,162 +35,162 @@
   /* TOPBAR */
   .topbar {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 24px;
+    padding: 16px 24px;
     border-bottom: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--bg);
     position: sticky; top: 0; z-index: 100;
   }
-  .logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
-  .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #ff4b4b, #a855f7); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-  .badge-live { display: flex; align-items: center; gap: 6px; font-size: 11px; font-family: var(--mono); color: var(--green); background: var(--green-dim); border: 1px solid rgba(0,208,132,0.2); padding: 4px 10px; border-radius: 20px; }
-  .dot-live { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s ease-in-out infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+  .logo { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 700; }
+  .logo-icon { font-size: 20px; }
+  .badge-live { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--green); background: var(--green-dim); border: 1px solid var(--border); padding: 4px 12px; border-radius: 6px; }
+  .dot-live { width: 5px; height: 5px; border-radius: 50%; background: var(--green); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%, 100%{opacity:1} 50%{opacity:0.5} }
 
   /* LAYOUT */
   .main { display: flex; height: calc(100vh - 57px); }
 
   /* SIDEBAR */
-  .sidebar { width: 300px; min-width: 300px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow-y: auto; }
-  .sidebar-header { padding: 16px 16px 8px; font-size: 11px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 1.5px; }
+  .sidebar { width: 280px; min-width: 280px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow-y: auto; }
+  .sidebar-header { padding: 14px 16px 10px; font-size: 12px; font-weight: 600; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; }
 
-  .pipeline-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; border-left: 2px solid transparent; }
+  .pipeline-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-left: 3px solid transparent; cursor: pointer; transition: background .1s; }
   .pipeline-item:hover { background: var(--surface2); }
-  .pipeline-item.active { background: var(--surface3); }
+  .pipeline-item.active { background: var(--surface2); border-left-color: var(--blue); }
   .pipeline-item.status-failed { border-left-color: var(--red); }
   .pipeline-item.status-mr_created { border-left-color: var(--green); }
   .pipeline-item.status-analyzing, .pipeline-item.status-generating_fix, .pipeline-item.status-creating_mr { border-left-color: var(--amber); }
 
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
-  .status-dot.fail { background: var(--red); box-shadow: 0 0 6px var(--red); animation: pulse 1.5s infinite; }
+  .status-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 3px; flex-shrink: 0; }
+  .status-dot.fail { background: var(--red); }
   .status-dot.ok { background: var(--green); }
-  .status-dot.working { background: var(--amber); animation: pulse 2s infinite; }
+  .status-dot.working { background: var(--amber); animation: pulse .8s infinite; }
 
   .pipe-info { flex: 1; min-width: 0; }
   .pipe-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pipe-meta { font-size: 11px; font-family: var(--mono); color: var(--text2); margin-top: 2px; }
-  .pipe-tag { font-size: 10px; font-family: var(--mono); padding: 2px 7px; border-radius: 4px; margin-top: 5px; display: inline-block; }
-  .tag-fail { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,75,75,0.2); }
-  .tag-fixed { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,208,132,0.2); }
-  .tag-working { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,166,35,0.2); }
+  .pipe-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .pipe-tag { font-size: 10px; padding: 2px 6px; border-radius: 4px; margin-top: 5px; display: inline-block; font-weight: 500; }
+  .tag-fail { background: var(--red-dim); color: var(--red); }
+  .tag-fixed { background: var(--green-dim); color: var(--green); }
+  .tag-working { background: var(--amber-dim); color: var(--amber); }
 
   /* MANUAL TRIGGER */
-  .trigger-form { padding: 14px 16px; border-top: 1px solid var(--border); }
+  .trigger-form { padding: 14px 12px; border-top: 1px solid var(--border); margin-top: auto; }
   .trigger-form input {
-    width: 100%; background: var(--surface3); border: 1px solid var(--border2);
-    border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 11px;
-    color: var(--text); margin-bottom: 6px; outline: none;
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 6px; padding: 8px 10px; font-family: var(--sans); font-size: 13px;
+    color: var(--text); margin-bottom: 8px; outline: none; transition: border .1s;
   }
   .trigger-form input::placeholder { color: var(--text3); }
-  .trigger-form input:focus { border-color: var(--purple); }
+  .trigger-form input:focus { border-color: var(--blue); }
   .btn-trigger {
-    width: 100%; padding: 9px; background: var(--purple-dim); border: 1px solid rgba(168,85,247,0.3);
-    border-radius: 6px; color: var(--purple); font-family: var(--sans); font-size: 13px; font-weight: 600;
-    cursor: pointer; transition: all .15s;
+    width: 100%; padding: 9px; background: var(--blue); border: none;
+    border-radius: 6px; color: #fff; font-family: var(--sans); font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: background .1s;
   }
-  .btn-trigger:hover { background: rgba(168,85,247,0.2); }
+  .btn-trigger:hover { background: #0860ca; }
 
   /* STATS SIDEBAR */
-  .stat-row { display: flex; justify-content: space-between; font-size: 12px; font-family: var(--mono); padding: 4px 0; }
-  .stat-val-green { color: var(--green); }
-  .stat-val-blue { color: var(--blue); }
-  .stat-val-amber { color: var(--amber); }
-  .stat-val-purple { color: var(--purple); }
+  .stat-row { display: flex; justify-content: space-between; font-size: 12px; padding: 5px 0; }
+  .stat-val-green { color: var(--green); font-weight: 600; }
+  .stat-val-blue { color: var(--blue); font-weight: 600; }
+  .stat-val-amber { color: var(--amber); font-weight: 600; }
 
   /* CONTENT */
   .content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; background: var(--bg); }
 
   /* DETAIL PANEL */
-  .hero-panel { padding: 20px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
-  .error-badge { font-size: 10px; font-family: var(--mono); padding: 3px 10px; border-radius: 4px; background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,75,75,0.25); text-transform: uppercase; letter-spacing: 1px; display: inline-block; margin-bottom: 10px; }
-  .pipeline-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
-  .pipeline-sub { font-size: 12px; color: var(--text2); font-family: var(--mono); margin-top: 4px; }
+  .hero-panel { padding: 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
+  .error-badge { font-size: 11px; padding: 4px 10px; border-radius: 6px; background: var(--red-dim); color: var(--red); text-transform: uppercase; letter-spacing: 0.5px; display: inline-block; margin-bottom: 12px; font-weight: 600; }
+  .pipeline-title { font-size: 22px; font-weight: 700; margin: 8px 0; }
+  .pipeline-sub { font-size: 13px; color: var(--text2); }
 
-  .stats-row { display: flex; gap: 10px; padding: 16px 24px; }
-  .stat-card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
-  .stat-label { font-size: 10px; font-family: var(--mono); color: var(--text3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
-  .stat-value { font-size: 18px; font-weight: 700; }
+  .stats-row { display: flex; gap: 12px; padding: 16px 24px; }
+  .stat-card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 16px; }
+  .stat-label { font-size: 11px; color: var(--text3); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+  .stat-value { font-size: 20px; font-weight: 700; }
   .sv-red { color: var(--red); }
   .sv-amber { color: var(--amber); }
   .sv-green { color: var(--green); }
   .sv-blue { color: var(--blue); }
 
   /* SECTIONS */
-  .section { padding: 16px 24px; border-bottom: 1px solid var(--border); }
-  .section-title { font-size: 10px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .section { padding: 20px 24px; border-bottom: 1px solid var(--border); }
+  .section-title { font-size: 12px; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; font-weight: 700; }
   .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 
   /* LOG VIEWER */
-  .log-viewer { background: #060810; border: 1px solid var(--border2); border-radius: 8px; font-family: var(--mono); font-size: 12px; padding: 14px; max-height: 200px; overflow-y: auto; line-height: 1.8; }
-  .log-line { display: flex; gap: 12px; }
+  .log-viewer { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; font-family: var(--mono); font-size: 12px; padding: 12px 14px; max-height: 200px; overflow-y: auto; line-height: 1.6; }
+  .log-line { display: flex; gap: 10px; }
   .log-num { color: var(--text3); min-width: 28px; text-align: right; user-select: none; }
   .log-text { flex: 1; white-space: pre-wrap; word-break: break-all; }
-  .log-normal { color: #8b8fa8; }
+  .log-normal { color: var(--text2); }
   .log-error { color: var(--red); }
   .log-warning { color: var(--amber); }
   .log-info { color: var(--blue); }
   .log-success { color: var(--green); }
-  .log-highlight { color: #fff; background: rgba(255,75,75,0.15); padding: 0 4px; border-radius: 3px; }
+  .log-highlight { color: var(--red); background: var(--red-dim); padding: 0 3px; border-radius: 2px; }
 
   /* AGENT PANEL */
-  .agent-panel { background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; overflow: hidden; }
-  .agent-header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: rgba(168,85,247,0.06); }
-  .agent-icon { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #a855f7, #4d9fff); display: flex; align-items: center; justify-content: center; font-size: 14px; }
-  .agent-body { padding: 14px; }
+  .agent-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .agent-header { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+  .agent-icon { font-size: 18px; }
+  .agent-body { padding: 16px; }
 
-  .agent-steps { display: flex; border: 1px solid var(--border2); border-radius: 6px; overflow: hidden; margin-bottom: 14px; }
-  .agent-step { flex: 1; padding: 7px 8px; font-size: 10px; font-family: var(--mono); text-align: center; border-right: 1px solid var(--border); transition: all .3s; }
+  .agent-steps { display: flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; margin-bottom: 16px; }
+  .agent-step { flex: 1; padding: 8px; font-size: 11px; text-align: center; border-right: 1px solid var(--border); transition: all .2s; font-weight: 500; }
   .agent-step:last-child { border-right: none; }
   .step-done { background: var(--green-dim); color: var(--green); }
-  .step-active { background: var(--amber-dim); color: var(--amber); animation: pulse 1.5s infinite; }
-  .step-pending { color: var(--text3); }
+  .step-active { background: var(--amber-dim); color: var(--amber); }
+  .step-pending { background: transparent; color: var(--text3); }
 
-  .root-cause { background: var(--red-dim); border: 1px solid rgba(255,75,75,0.2); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
-  .rc-label { font-size: 10px; font-family: var(--mono); color: var(--red); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
-  .rc-text { font-size: 13px; line-height: 1.6; }
+  .root-cause { background: var(--red-dim); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-bottom: 14px; }
+  .rc-label { font-size: 11px; color: var(--red); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; font-weight: 600; }
+  .rc-text { font-size: 13px; line-height: 1.5; color: var(--text); }
 
-  .confidence-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .conf-label { font-size: 11px; font-family: var(--mono); color: var(--text2); min-width: 80px; }
-  .conf-bar { flex: 1; height: 4px; background: var(--surface3); border-radius: 2px; overflow: hidden; }
-  .conf-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--purple), var(--blue)); }
-  .conf-pct { font-size: 11px; font-family: var(--mono); color: var(--text2); min-width: 36px; text-align: right; }
+  .confidence-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .conf-label { font-size: 12px; color: var(--text2); min-width: 80px; font-weight: 500; }
+  .conf-bar { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .conf-fill { height: 100%; border-radius: 3px; background: var(--blue); }
+  .conf-pct { font-size: 12px; color: var(--text2); min-width: 36px; text-align: right; font-weight: 600; }
 
   /* DIFF */
-  .fix-panel { border: 1px solid rgba(0,208,132,0.25); border-radius: 8px; overflow: hidden; background: rgba(0,208,132,0.03); }
-  .fix-header { padding: 10px 14px; border-bottom: 1px solid rgba(0,208,132,0.15); display: flex; align-items: center; justify-content: space-between; background: var(--green-dim); }
+  .fix-panel { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--surface2); }
+  .fix-header { padding: 10px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--green-dim); }
   .fix-title { font-size: 12px; font-weight: 600; color: var(--green); }
-  .diff-view { font-family: var(--mono); font-size: 12px; padding: 12px 14px; line-height: 1.9; max-height: 200px; overflow-y: auto; }
-  .diff-del { color: var(--red); background: rgba(255,75,75,0.08); display: block; padding: 0 4px; border-radius: 3px; }
-  .diff-add { color: var(--green); background: rgba(0,208,132,0.08); display: block; padding: 0 4px; border-radius: 3px; }
-  .diff-ctx { color: var(--text2); display: block; padding: 0 4px; }
+  .diff-view { font-family: var(--mono); font-size: 12px; padding: 12px 14px; line-height: 1.6; max-height: 200px; overflow-y: auto; }
+  .diff-del { color: var(--red); background: rgba(255,75,75,0.1); display: block; padding: 0 3px; border-radius: 2px; }
+  .diff-add { color: var(--green); background: rgba(0,159,60,0.1); display: block; padding: 0 3px; border-radius: 2px; }
+  .diff-ctx { color: var(--text2); display: block; padding: 0 3px; }
 
   /* ACTIONS */
   .actions-row { display: flex; gap: 10px; padding: 16px 24px; }
-  .btn { flex: 1; padding: 11px 18px; border-radius: 8px; border: none; font-family: var(--sans); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .btn-primary { background: linear-gradient(135deg, #00d084, #00a866); color: #001a0d; }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,208,132,0.3); }
-  .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border2); }
+  .btn { flex: 1; padding: 11px 16px; border-radius: 6px; border: none; font-family: var(--sans); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .1s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-primary { background: var(--green); color: #fff; }
+  .btn-primary:hover { background: #1a6f2f; }
+  .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
   .btn-secondary:hover { background: var(--surface2); }
   .btn-outline { background: transparent; color: var(--text2); border: 1px solid var(--border); }
   .btn-outline:hover { border-color: var(--border2); color: var(--text); }
 
   /* MR BANNER */
-  .mr-banner { margin: 0 24px 16px; background: var(--green-dim); border: 1px solid rgba(0,208,132,0.25); border-radius: 10px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; }
-  .mr-link { font-size: 12px; font-family: var(--mono); color: var(--blue); text-decoration: underline; cursor: pointer; }
-  .mr-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .mr-banner { margin: 0 24px 16px; background: var(--green-dim); border: 1px solid var(--green); border-radius: 8px; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .mr-link { font-size: 13px; color: var(--blue); text-decoration: none; cursor: pointer; }
+  .mr-link:hover { text-decoration: underline; }
+  .mr-meta { font-size: 12px; color: var(--text2); margin-top: 2px; }
 
   /* EMPTY */
-  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text3); gap: 12px; padding: 40px; text-align: center; }
+  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text3); gap: 14px; padding: 40px; text-align: center; }
 
   /* THINKING DOTS */
-  .dots span { animation: blink 1.2s infinite; }
+  .dots span { animation: blink 1s infinite; }
   .dots span:nth-child(2) { animation-delay: .2s; }
   .dots span:nth-child(3) { animation-delay: .4s; }
-  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+  @keyframes blink { 0%,80%,100%{opacity:0.4} 40%{opacity:1} }
 
   /* SCROLLBARS */
-  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
 </style>
 </head>
 <body>
@@ -201,7 +198,7 @@
 <div class="topbar">
   <div class="logo">
     <div class="logo-icon">🔧</div>
-    Fix My CI
+    <span>Fix My CI</span>
   </div>
   <div style="display:flex;align-items:center;gap:12px;">
     <div class="badge-live"><div class="dot-live"></div><span id="watch-count">Watching 0 pipelines</span></div>
@@ -222,30 +219,30 @@
     <div class="trigger-form" style="margin-top: auto;">
       <div class="sidebar-header" style="padding-top: 0; padding-bottom: 8px;">Manual Trigger</div>
       <input type="text" id="inp-gitlab-url" placeholder="GitLab URL (https://gitlab.com)" />
-      <input type="text" id="inp-token" placeholder="GitLab Token (glpat-...)" />
-      <input type="text" id="inp-project" placeholder="Project ID (e.g. 12345678)" />
-      <input type="text" id="inp-pipeline" placeholder="Pipeline ID (e.g. 1847)" />
-      <button class="btn-trigger" onclick="triggerFix()">🤖 Fix This Pipeline</button>
+      <input type="text" id="inp-token" placeholder="Access Token (glpat-...)" />
+      <input type="text" id="inp-project" placeholder="Project ID (12345678)" />
+      <input type="text" id="inp-pipeline" placeholder="Pipeline ID (1847)" />
+      <button class="btn-trigger" onclick="triggerFix()">Fix Pipeline</button>
     </div>
 
     <!-- Stats -->
-    <div style="padding: 14px 16px; border-top: 1px solid var(--border);">
+    <div style="padding: 14px 12px; border-top: 1px solid var(--border);">
       <div class="sidebar-header" style="padding: 0 0 8px;">Today's Stats</div>
-      <div class="stat-row"><span style="color:var(--text3)">Fixed</span><span class="stat-val-green" id="stat-fixed">0 / 0</span></div>
-      <div class="stat-row"><span style="color:var(--text3)">Avg fix time</span><span class="stat-val-blue" id="stat-time">—</span></div>
-      <div class="stat-row"><span style="color:var(--text3)">Hours saved</span><span class="stat-val-amber" id="stat-saved">—</span></div>
-      <div class="stat-row"><span style="color:var(--text3)">Confidence avg</span><span class="stat-val-purple" id="stat-conf">—</span></div>
+      <div class="stat-row"><span style="color:var(--text2);">Fixed</span><span class="stat-val-green" id="stat-fixed">0 / 0</span></div>
+      <div class="stat-row"><span style="color:var(--text2);">Avg fix time</span><span class="stat-val-blue" id="stat-time">—</span></div>
+      <div class="stat-row"><span style="color:var(--text2);">Hours saved</span><span class="stat-val-amber" id="stat-saved">—</span></div>
+      <div class="stat-row"><span style="color:var(--text2);">Confidence avg</span><span class="stat-val-blue" id="stat-conf">—</span></div>
     </div>
   </div>
 
   <!-- CONTENT -->
   <div class="content" id="content">
     <div class="empty-state">
-      <div style="font-size:52px;">🤖</div>
-      <div style="font-size:16px;font-weight:700;">Fix My CI is watching</div>
-      <div style="font-size:13px;font-family:var(--mono);max-width:380px;line-height:1.7;">
-        When a GitLab pipeline fails, the agent automatically fetches the logs, finds the root cause, generates a fix, and opens a Merge Request.<br><br>
-        Trigger a fix manually using the form on the left, or configure a GitLab webhook to point to <code style="color:var(--blue);">POST /webhook/gitlab</code>
+      <div style="font-size:48px;">🤖</div>
+      <div style="font-size:18px;font-weight:700;">Fix My CI</div>
+      <div style="font-size:13px;max-width:400px;line-height:1.6;color:var(--text2);">
+        Automatic pipeline repairs for your CI/CD. When a GitLab pipeline fails, the agent fetches logs, finds the root cause, generates a fix, and opens a Merge Request.<br><br>
+        Trigger a fix manually using the form on the left, or configure a GitLab webhook pointing to <code style="color:var(--blue);background:var(--surface);padding:2px 6px;border-radius:4px;">POST /webhook/gitlab</code>
       </div>
     </div>
   </div>
@@ -359,12 +356,12 @@ function renderDetail(p) {
   };
 
   const statusLabel = {
-    analyzing: '● Analyzing logs',
-    generating_fix: '● Generating fix',
-    creating_mr: '● Creating MR',
-    mr_created: '✓ MR Created',
-    error: '✕ Error',
-  }[p.status] || '● Processing';
+    analyzing: 'Analyzing logs',
+    generating_fix: 'Generating fix',
+    creating_mr: 'Creating MR',
+    mr_created: 'Merge Request created',
+    error: 'Error occurred',
+  }[p.status] || 'Processing';
 
   let diffHTML = '';
   if (p.file_changes?.length) {
@@ -385,11 +382,11 @@ function renderDetail(p) {
 
   const mrBanner = p.mr_url ? `
     <div class="mr-banner">
-      <div style="font-size:24px;">🎉</div>
+      <div style="font-size:20px;">✓</div>
       <div>
         <div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:3px;">Merge Request Created</div>
         <a class="mr-link" href="${p.mr_url}" target="_blank">${p.mr_url}</a>
-        <div class="mr-meta">Awaiting review · auto-fix</div>
+        <div class="mr-meta">Ready for review</div>
       </div>
     </div>` : '';
 
@@ -403,9 +400,9 @@ function renderDetail(p) {
     </div>
 
     <div class="stats-row">
-      <div class="stat-card"><div class="stat-label">Status</div><div class="stat-value" style="font-size:14px;font-family:var(--mono);color:var(--amber)">${p.status}</div></div>
+      <div class="stat-card"><div class="stat-label">Status</div><div class="stat-value" style="font-size:16px;color:var(--text)">${p.status}</div></div>
       <div class="stat-card"><div class="stat-label">Confidence</div><div class="stat-value sv-blue">${confPct !== null ? confPct + '%' : '—'}</div></div>
-      <div class="stat-card"><div class="stat-label">MR</div><div class="stat-value sv-green" style="font-size:14px;">${p.mr_url ? '✓ Open' : '—'}</div></div>
+      <div class="stat-card"><div class="stat-label">Merge Request</div><div class="stat-value sv-green" style="font-size:16px;">${p.mr_url ? '✓ Ready' : '—'}</div></div>
     </div>
 
     ${mrBanner}
@@ -414,10 +411,10 @@ function renderDetail(p) {
       <div class="section-title">Agent Workflow</div>
       <div class="agent-panel">
         <div class="agent-header">
-          <div class="agent-icon">🤖</div>
+          <div class="agent-icon">🔧</div>
           <div style="flex:1;">
-            <div style="font-size:13px;font-weight:600;">Fix My CI Agent</div>
-            <div style="font-size:11px;font-family:var(--mono);color:var(--purple);">${statusLabel}<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>
+            <div style="font-size:13px;font-weight:600;">Repair Agent</div>
+            <div style="font-size:11px;color:var(--text2);">${statusLabel}<span class="dots" style="display:none;"><span>.</span><span>.</span><span>.</span></span></div>
           </div>
         </div>
         <div class="agent-body">
@@ -450,10 +447,10 @@ function renderDetail(p) {
 
     ${p.mr_url ? `
     <div class="actions-row">
-      <a href="${p.mr_url}" target="_blank" class="btn btn-primary" style="text-decoration:none;">🔗 Review Merge Request</a>
+      <a href="${p.mr_url}" target="_blank" class="btn btn-primary" style="text-decoration:none;">Review Merge Request</a>
     </div>` : p.status !== 'mr_created' ? `
     <div class="actions-row">
-      <button class="btn btn-secondary" onclick="poll()">↻ Refresh</button>
+      <button class="btn btn-secondary" onclick="poll()">Refresh Status</button>
     </div>` : ''}
   `;
 }
