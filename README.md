@@ -304,6 +304,12 @@ Also add `PYTHON_VERSION=3.11.9` in your Render environment variables.
 
 ---
 
+## Credits
+
+**Icons** — [Remix Icon](https://remixicon.com) — Open source icon library.
+
+---
+
 ## License
 
 MIT — use it, fork it, ship it.
