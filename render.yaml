@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: game-dev-api
+    runtime: python
+    pythonVersion: 3.11
+    plan: free
+    startCommand: uvicorn api.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11
+      - key: PIP_CACHE_DIR
+        value: /opt/render/.cache/pip
