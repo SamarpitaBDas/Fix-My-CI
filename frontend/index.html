@@ -3,490 +3,343 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Fix My CI — AI Pipeline Repair Agent</title>
+<title>Fix My CI — Pipeline Repair Agent</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Syne:wght@400;600;700;800&display=swap');
-
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
-  :root {
-    --bg: #0a0c10;
-    --surface: #111318;
-    --surface2: #181c24;
-    --surface3: #1e2330;
-    --border: rgba(255,255,255,0.07);
-    --border2: rgba(255,255,255,0.12);
-    --text: #e8eaf0;
-    --text2: #8b8fa8;
-    --text3: #5a5e72;
-    --red: #ff4b4b;
-    --red-dim: rgba(255,75,75,0.12);
-    --green: #00d084;
-    --green-dim: rgba(0,208,132,0.1);
-    --amber: #f5a623;
-    --amber-dim: rgba(245,166,35,0.12);
-    --blue: #4d9fff;
-    --blue-dim: rgba(77,159,255,0.1);
-    --purple: #a855f7;
-    --purple-dim: rgba(168,85,247,0.12);
-    --mono: 'JetBrains Mono', monospace;
-    --sans: 'Syne', sans-serif;
-  }
-
-  body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; overflow-x: hidden; }
-
-  /* TOPBAR */
-  .topbar {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 24px;
-    border-bottom: 1px solid var(--border);
-    background: var(--surface);
-    position: sticky; top: 0; z-index: 100;
-  }
-  .logo { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
-  .logo-icon { width: 32px; height: 32px; background: linear-gradient(135deg, #ff4b4b, #a855f7); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-  .badge-live { display: flex; align-items: center; gap: 6px; font-size: 11px; font-family: var(--mono); color: var(--green); background: var(--green-dim); border: 1px solid rgba(0,208,132,0.2); padding: 4px 10px; border-radius: 20px; }
-  .dot-live { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: pulse 2s ease-in-out infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
-
-  /* LAYOUT */
-  .main { display: flex; height: calc(100vh - 57px); }
-
-  /* SIDEBAR */
-  .sidebar { width: 300px; min-width: 300px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow-y: auto; }
-  .sidebar-header { padding: 16px 16px 8px; font-size: 11px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 1.5px; }
-
-  .pipeline-item { display: flex; align-items: flex-start; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; transition: background .15s; border-left: 2px solid transparent; }
-  .pipeline-item:hover { background: var(--surface2); }
-  .pipeline-item.active { background: var(--surface3); }
-  .pipeline-item.status-failed { border-left-color: var(--red); }
-  .pipeline-item.status-mr_created { border-left-color: var(--green); }
-  .pipeline-item.status-analyzing, .pipeline-item.status-generating_fix, .pipeline-item.status-creating_mr { border-left-color: var(--amber); }
-
-  .status-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
-  .status-dot.fail { background: var(--red); box-shadow: 0 0 6px var(--red); animation: pulse 1.5s infinite; }
-  .status-dot.ok { background: var(--green); }
-  .status-dot.working { background: var(--amber); animation: pulse 2s infinite; }
-
-  .pipe-info { flex: 1; min-width: 0; }
-  .pipe-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pipe-meta { font-size: 11px; font-family: var(--mono); color: var(--text2); margin-top: 2px; }
-  .pipe-tag { font-size: 10px; font-family: var(--mono); padding: 2px 7px; border-radius: 4px; margin-top: 5px; display: inline-block; }
-  .tag-fail { background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,75,75,0.2); }
-  .tag-fixed { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,208,132,0.2); }
-  .tag-working { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,166,35,0.2); }
-
-  /* MANUAL TRIGGER */
-  .trigger-form { padding: 14px 16px; border-top: 1px solid var(--border); }
-  .trigger-form input {
-    width: 100%; background: var(--surface3); border: 1px solid var(--border2);
-    border-radius: 6px; padding: 8px 10px; font-family: var(--mono); font-size: 11px;
-    color: var(--text); margin-bottom: 6px; outline: none;
-  }
-  .trigger-form input::placeholder { color: var(--text3); }
-  .trigger-form input:focus { border-color: var(--purple); }
-  .btn-trigger {
-    width: 100%; padding: 9px; background: var(--purple-dim); border: 1px solid rgba(168,85,247,0.3);
-    border-radius: 6px; color: var(--purple); font-family: var(--sans); font-size: 13px; font-weight: 600;
-    cursor: pointer; transition: all .15s;
-  }
-  .btn-trigger:hover { background: rgba(168,85,247,0.2); }
-
-  /* STATS SIDEBAR */
-  .stat-row { display: flex; justify-content: space-between; font-size: 12px; font-family: var(--mono); padding: 4px 0; }
-  .stat-val-green { color: var(--green); }
-  .stat-val-blue { color: var(--blue); }
-  .stat-val-amber { color: var(--amber); }
-  .stat-val-purple { color: var(--purple); }
-
-  /* CONTENT */
-  .content { flex: 1; overflow-y: auto; display: flex; flex-direction: column; background: var(--bg); }
-
-  /* DETAIL PANEL */
-  .hero-panel { padding: 20px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
-  .error-badge { font-size: 10px; font-family: var(--mono); padding: 3px 10px; border-radius: 4px; background: var(--red-dim); color: var(--red); border: 1px solid rgba(255,75,75,0.25); text-transform: uppercase; letter-spacing: 1px; display: inline-block; margin-bottom: 10px; }
-  .pipeline-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
-  .pipeline-sub { font-size: 12px; color: var(--text2); font-family: var(--mono); margin-top: 4px; }
-
-  .stats-row { display: flex; gap: 10px; padding: 16px 24px; }
-  .stat-card { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
-  .stat-label { font-size: 10px; font-family: var(--mono); color: var(--text3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 1px; }
-  .stat-value { font-size: 18px; font-weight: 700; }
-  .sv-red { color: var(--red); }
-  .sv-amber { color: var(--amber); }
-  .sv-green { color: var(--green); }
-  .sv-blue { color: var(--blue); }
-
-  /* SECTIONS */
-  .section { padding: 16px 24px; border-bottom: 1px solid var(--border); }
-  .section-title { font-size: 10px; font-family: var(--mono); color: var(--text3); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
-  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
-
-  /* LOG VIEWER */
-  .log-viewer { background: #060810; border: 1px solid var(--border2); border-radius: 8px; font-family: var(--mono); font-size: 12px; padding: 14px; max-height: 200px; overflow-y: auto; line-height: 1.8; }
-  .log-line { display: flex; gap: 12px; }
-  .log-num { color: var(--text3); min-width: 28px; text-align: right; user-select: none; }
-  .log-text { flex: 1; white-space: pre-wrap; word-break: break-all; }
-  .log-normal { color: #8b8fa8; }
-  .log-error { color: var(--red); }
-  .log-warning { color: var(--amber); }
-  .log-info { color: var(--blue); }
-  .log-success { color: var(--green); }
-  .log-highlight { color: #fff; background: rgba(255,75,75,0.15); padding: 0 4px; border-radius: 3px; }
-
-  /* AGENT PANEL */
-  .agent-panel { background: var(--surface); border: 1px solid var(--border2); border-radius: 10px; overflow: hidden; }
-  .agent-header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: rgba(168,85,247,0.06); }
-  .agent-icon { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #a855f7, #4d9fff); display: flex; align-items: center; justify-content: center; font-size: 14px; }
-  .agent-body { padding: 14px; }
-
-  .agent-steps { display: flex; border: 1px solid var(--border2); border-radius: 6px; overflow: hidden; margin-bottom: 14px; }
-  .agent-step { flex: 1; padding: 7px 8px; font-size: 10px; font-family: var(--mono); text-align: center; border-right: 1px solid var(--border); transition: all .3s; }
-  .agent-step:last-child { border-right: none; }
-  .step-done { background: var(--green-dim); color: var(--green); }
-  .step-active { background: var(--amber-dim); color: var(--amber); animation: pulse 1.5s infinite; }
-  .step-pending { color: var(--text3); }
-
-  .root-cause { background: var(--red-dim); border: 1px solid rgba(255,75,75,0.2); border-radius: 8px; padding: 12px 14px; margin-bottom: 12px; }
-  .rc-label { font-size: 10px; font-family: var(--mono); color: var(--red); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
-  .rc-text { font-size: 13px; line-height: 1.6; }
-
-  .confidence-row { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
-  .conf-label { font-size: 11px; font-family: var(--mono); color: var(--text2); min-width: 80px; }
-  .conf-bar { flex: 1; height: 4px; background: var(--surface3); border-radius: 2px; overflow: hidden; }
-  .conf-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--purple), var(--blue)); }
-  .conf-pct { font-size: 11px; font-family: var(--mono); color: var(--text2); min-width: 36px; text-align: right; }
-
-  /* DIFF */
-  .fix-panel { border: 1px solid rgba(0,208,132,0.25); border-radius: 8px; overflow: hidden; background: rgba(0,208,132,0.03); }
-  .fix-header { padding: 10px 14px; border-bottom: 1px solid rgba(0,208,132,0.15); display: flex; align-items: center; justify-content: space-between; background: var(--green-dim); }
-  .fix-title { font-size: 12px; font-weight: 600; color: var(--green); }
-  .diff-view { font-family: var(--mono); font-size: 12px; padding: 12px 14px; line-height: 1.9; max-height: 200px; overflow-y: auto; }
-  .diff-del { color: var(--red); background: rgba(255,75,75,0.08); display: block; padding: 0 4px; border-radius: 3px; }
-  .diff-add { color: var(--green); background: rgba(0,208,132,0.08); display: block; padding: 0 4px; border-radius: 3px; }
-  .diff-ctx { color: var(--text2); display: block; padding: 0 4px; }
-
-  /* ACTIONS */
-  .actions-row { display: flex; gap: 10px; padding: 16px 24px; }
-  .btn { flex: 1; padding: 11px 18px; border-radius: 8px; border: none; font-family: var(--sans); font-size: 13px; font-weight: 600; cursor: pointer; transition: all .15s; display: flex; align-items: center; justify-content: center; gap: 8px; }
-  .btn-primary { background: linear-gradient(135deg, #00d084, #00a866); color: #001a0d; }
-  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,208,132,0.3); }
-  .btn-secondary { background: var(--surface); color: var(--text); border: 1px solid var(--border2); }
-  .btn-secondary:hover { background: var(--surface2); }
-  .btn-outline { background: transparent; color: var(--text2); border: 1px solid var(--border); }
-  .btn-outline:hover { border-color: var(--border2); color: var(--text); }
-
-  /* MR BANNER */
-  .mr-banner { margin: 0 24px 16px; background: var(--green-dim); border: 1px solid rgba(0,208,132,0.25); border-radius: 10px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; }
-  .mr-link { font-size: 12px; font-family: var(--mono); color: var(--blue); text-decoration: underline; cursor: pointer; }
-  .mr-meta { font-size: 11px; color: var(--text2); margin-top: 2px; }
-
-  /* EMPTY */
-  .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text3); gap: 12px; padding: 40px; text-align: center; }
-
-  /* THINKING DOTS */
-  .dots span { animation: blink 1.2s infinite; }
-  .dots span:nth-child(2) { animation-delay: .2s; }
-  .dots span:nth-child(3) { animation-delay: .4s; }
-  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
-
-  /* SCROLLBARS */
-  ::-webkit-scrollbar { width: 4px; height: 4px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+  @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@400;500;600;700&display=swap');
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--bg:#ffffff;--surface:#f8f9fa;--surface2:#f0f2f5;--border:#e1e4e8;--border2:#d0d7de;--text:#24292f;--text2:#57606a;--text3:#8c959f;--red:#da3633;--red-dim:#ffebe6;--green:#1a7f37;--green-dim:#dafbe1;--amber:#9e6a03;--amber-dim:#fff8c5;--blue:#0969da;--blue-dim:#ddf4ff;--purple:#8250df;--purple-dim:#fbefff;--mono:'Fira Code',monospace;--sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+  body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100}
+  .logo{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
+  .logo-box{width:28px;height:28px;background:linear-gradient(135deg,#da3633,#8250df);border-radius:6px;display:flex;align-items:center;justify-content:center;padding:5px}
+  .badge-live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);background:var(--green-dim);border:1px solid var(--border);padding:4px 10px;border-radius:6px;font-weight:500}
+  .dot-live{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+  @keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+  .main{display:flex;height:calc(100vh - 57px)}
+  .sidebar{width:280px;min-width:280px;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;overflow-y:auto}
+  .sidebar-label{padding:12px 14px 8px;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
+  .tab-row{display:flex;border-bottom:1px solid var(--border)}
+  .tab{flex:1;padding:9px 8px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;transition:all .1s}
+  .tab.active{color:var(--blue);border-bottom-color:var(--blue)}
+  .tab:hover:not(.active){background:var(--surface2)}
+  .pipeline-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-left:3px solid transparent;cursor:pointer;transition:background .1s;border-bottom:1px solid var(--border)}
+  .pipeline-item:hover{background:var(--surface2)}
+  .pipeline-item.active{background:var(--blue-dim);border-left-color:var(--blue)}
+  .pipeline-item.status-failed{border-left-color:var(--red)}
+  .pipeline-item.status-mr_created{border-left-color:var(--green)}
+  .pipeline-item.status-analyzing,.pipeline-item.status-generating_fix,.pipeline-item.status-creating_mr{border-left-color:var(--amber)}
+  .sdot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0}
+  .sdot.fail{background:var(--red)}.sdot.ok{background:var(--green)}.sdot.working{background:var(--amber);animation:pulse .8s infinite}
+  .pipe-info{flex:1;min-width:0}
+  .pipe-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pipe-meta{font-size:11px;color:var(--text2);margin-top:2px;font-family:var(--mono)}
+  .pipe-tag{font-size:10px;padding:2px 6px;border-radius:4px;margin-top:4px;display:inline-block;font-weight:600}
+  .tag-fail{background:var(--red-dim);color:var(--red)}.tag-ok{background:var(--green-dim);color:var(--green)}.tag-working{background:var(--amber-dim);color:var(--amber)}.tag-cache{background:var(--purple-dim);color:var(--purple)}.tag-github{background:#f6f8fa;color:#24292f;border:1px solid var(--border)}.tag-gitlab{background:#fce9d8;color:#e24329}
+  .trigger-form{padding:12px;border-top:1px solid var(--border)}
+  .trigger-form input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-family:var(--sans);font-size:12px;color:var(--text);margin-bottom:6px;outline:none;transition:border .1s}
+  .trigger-form input::placeholder{color:var(--text3)}
+  .trigger-form input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(9,105,218,.1)}
+  .btn-trigger{width:100%;padding:8px;background:var(--blue);border:none;border-radius:6px;color:#fff;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer}
+  .btn-trigger:hover{background:#0860ca}
+  .stat-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0}
+  .sv-green{color:var(--green);font-weight:600}.sv-blue{color:var(--blue);font-weight:600}.sv-amber{color:var(--amber);font-weight:600}.sv-purple{color:var(--purple);font-weight:600}
+  .content{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+  .hero-panel{padding:20px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
+  .status-badge{font-size:11px;padding:3px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;font-weight:600;margin-bottom:10px}
+  .sb-failed{background:var(--red-dim);color:var(--red)}.sb-working{background:var(--amber-dim);color:var(--amber)}.sb-done{background:var(--green-dim);color:var(--green)}.sb-error{background:var(--surface2);color:var(--text2)}
+  .pipeline-title{font-size:20px;font-weight:700;margin:6px 0 4px}
+  .pipeline-sub{font-size:12px;color:var(--text2);font-family:var(--mono)}
+  .stats-row{display:flex;gap:10px;padding:14px 24px;border-bottom:1px solid var(--border)}
+  .stat-card{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 14px}
+  .stat-label{font-size:10px;color:var(--text3);margin-bottom:4px;text-transform:uppercase;letter-spacing:.6px;font-weight:600}
+  .stat-value{font-size:18px;font-weight:700}
+  .section{padding:16px 24px;border-bottom:1px solid var(--border)}
+  .section-title{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin-bottom:12px;display:flex;align-items:center;gap:8px;font-weight:600}
+  .section-title::after{content:'';flex:1;height:1px;background:var(--border)}
+  .agent-panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+  .agent-header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--surface2)}
+  .agent-avatar{width:28px;height:28px;background:linear-gradient(135deg,#da3633,#8250df);border-radius:6px;display:flex;align-items:center;justify-content:center;padding:6px}
+  .agent-body{padding:14px}
+  .agent-steps{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:14px}
+  .agent-step{flex:1;padding:7px 6px;font-size:11px;text-align:center;border-right:1px solid var(--border);transition:all .2s;font-weight:500}
+  .agent-step:last-child{border-right:none}
+  .step-done{background:var(--green-dim);color:var(--green)}.step-active{background:var(--amber-dim);color:var(--amber)}.step-pending{color:var(--text3)}
+  .root-cause{background:var(--red-dim);border:1px solid #f5c6c6;border-radius:6px;padding:10px 12px;margin-bottom:12px}
+  .box-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;font-weight:700}
+  .box-text{font-size:13px;line-height:1.5}
+  .conf-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+  .conf-label{font-size:12px;color:var(--text2);min-width:80px;font-weight:500}
+  .conf-bar{flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden}
+  .conf-fill{height:100%;border-radius:3px;background:var(--blue);transition:width 1s ease}
+  .conf-pct{font-size:12px;color:var(--text);min-width:34px;text-align:right;font-weight:600}
+  .fix-panel{border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:10px}
+  .fix-header{padding:8px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--green-dim)}
+  .fix-title{font-size:12px;font-weight:600;color:var(--green);font-family:var(--mono)}
+  .diff-view{font-family:var(--mono);font-size:12px;padding:10px 12px;line-height:1.6;max-height:180px;overflow-y:auto;background:var(--surface)}
+  .diff-del{color:var(--red);background:#ffeef0;display:block;padding:0 2px}
+  .diff-add{color:var(--green);background:#e6ffec;display:block;padding:0 2px}
+  .diff-ctx{color:var(--text2);display:block;padding:0 2px}
+  .explain-box{background:var(--blue-dim);border:1px solid #b6d4fb;border-radius:6px;padding:12px 14px;font-size:13px;line-height:1.6;color:var(--text)}
+  .alert-box{border-radius:6px;padding:10px 12px;margin-bottom:8px}
+  .alert-critical{background:var(--red-dim);border:1px solid #f5c6c6}
+  .alert-high{background:#fff3cd;border:1px solid #ffc107}
+  .alert-medium{background:var(--amber-dim);border:1px solid #ffd966}
+  .alert-low{background:var(--surface2);border:1px solid var(--border)}
+  .alert-title{font-size:12px;font-weight:600;margin-bottom:3px}
+  .alert-meta{font-size:11px;color:var(--text2);font-family:var(--mono)}
+  .severity-badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:10px;font-weight:700;margin-left:6px}
+  .sev-critical{background:var(--red);color:white}.sev-high{background:#e65c00;color:white}.sev-medium{background:var(--amber);color:white}.sev-low{background:var(--text3);color:white}
+  .opt-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:8px}
+  .opt-impact{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;white-space:nowrap}
+  .impact-high{background:var(--red-dim);color:var(--red)}.impact-medium{background:var(--amber-dim);color:var(--amber)}.impact-low{background:var(--surface2);color:var(--text2)}
+  .opt-title{font-size:13px;font-weight:600;margin-bottom:2px}
+  .opt-saving{font-size:11px;color:var(--green);font-weight:500}
+  .mr-banner{margin:0 24px 12px;background:var(--green-dim);border:1px solid #a2d9b1;border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .mr-link{font-size:13px;color:var(--blue);cursor:pointer}
+  .mr-link:hover{text-decoration:underline}
+  .cache-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;background:var(--purple-dim);color:var(--purple);border:1px solid #d2b4fc;border-radius:4px;padding:2px 7px;font-weight:600;margin-left:8px}
+  .actions-row{display:flex;gap:10px;padding:14px 24px}
+  .btn{flex:1;padding:10px 14px;border-radius:6px;border:none;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .1s;text-decoration:none}
+  .btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:#1a6f2f}
+  .btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}.btn-secondary:hover{background:var(--surface2)}
+  .history-item{padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer}
+  .history-item:hover{background:var(--surface2)}
+  .history-title{font-size:13px;font-weight:600;margin-bottom:2px}
+  .history-meta{font-size:11px;color:var(--text2);font-family:var(--mono)}
+  .empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--text3);gap:14px;padding:40px;text-align:center}
+  .dots span{animation:blink 1s infinite}.dots span:nth-child(2){animation-delay:.2s}.dots span:nth-child(3){animation-delay:.4s}
+  ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+  .tab-content{display:none}.tab-content.active{display:block}
 </style>
 </head>
 <body>
 
 <div class="topbar">
   <div class="logo">
-    <div class="logo-icon">🔧</div>
-    Fix My CI
+    <div class="logo-box"><img src="/static/assets/logo.svg" style="width:18px;height:18px;display:block;" alt="Fix My CI" /></div>
+    <span>Fix My CI</span>
   </div>
-  <div style="display:flex;align-items:center;gap:12px;">
+  <div style="display:flex;align-items:center;gap:10px;">
     <div class="badge-live"><div class="dot-live"></div><span id="watch-count">Watching 0 pipelines</span></div>
   </div>
 </div>
 
 <div class="main">
-  <!-- SIDEBAR -->
   <div class="sidebar">
-    <div class="sidebar-header">Live Pipelines</div>
-    <div id="pipeline-list">
-      <div style="padding: 20px 16px; font-size: 12px; font-family: var(--mono); color: var(--text3);">
-        No pipelines tracked yet.<br>Trigger a fix below.
-      </div>
+    <div class="tab-row">
+      <div class="tab active" onclick="switchTab('live',this)">Live</div>
+      <div class="tab" onclick="switchTab('history',this)">History</div>
     </div>
-
-    <!-- Manual Trigger -->
-    <div class="trigger-form" style="margin-top: auto;">
-      <div class="sidebar-header" style="padding-top: 0; padding-bottom: 8px;">Manual Trigger</div>
+    <div class="tab-content active" id="tab-live">
+      <div class="sidebar-label">Pipelines</div>
+      <div id="pipeline-list"><div style="padding:16px 14px;font-size:12px;color:var(--text3);">No pipelines yet. Trigger one below.</div></div>
+    </div>
+    <div class="tab-content" id="tab-history">
+      <div class="sidebar-label">Fix History</div>
+      <div id="history-list"><div style="padding:16px 14px;font-size:12px;color:var(--text3);">Loading history...</div></div>
+    </div>
+    <div class="trigger-form" style="margin-top:auto;">
+      <div class="sidebar-label" style="padding:0 0 8px;">Manual Trigger</div>
       <input type="text" id="inp-gitlab-url" placeholder="GitLab URL (https://gitlab.com)" />
-      <input type="text" id="inp-token" placeholder="GitLab Token (glpat-...)" />
-      <input type="text" id="inp-project" placeholder="Project ID (e.g. 12345678)" />
-      <input type="text" id="inp-pipeline" placeholder="Pipeline ID (e.g. 1847)" />
-      <button class="btn-trigger" onclick="triggerFix()">🤖 Fix This Pipeline</button>
+      <input type="text" id="inp-token" placeholder="Access Token (glpat-...)" />
+      <input type="text" id="inp-project" placeholder="Project ID (12345678)" />
+      <input type="text" id="inp-pipeline" placeholder="Pipeline ID (1847)" />
+      <button class="btn-trigger" onclick="triggerFix()">Fix Pipeline</button>
     </div>
-
-    <!-- Stats -->
-    <div style="padding: 14px 16px; border-top: 1px solid var(--border);">
-      <div class="sidebar-header" style="padding: 0 0 8px;">Today's Stats</div>
-      <div class="stat-row"><span style="color:var(--text3)">Fixed</span><span class="stat-val-green" id="stat-fixed">0 / 0</span></div>
-      <div class="stat-row"><span style="color:var(--text3)">Avg fix time</span><span class="stat-val-blue" id="stat-time">—</span></div>
-      <div class="stat-row"><span style="color:var(--text3)">Hours saved</span><span class="stat-val-amber" id="stat-saved">—</span></div>
-      <div class="stat-row"><span style="color:var(--text3)">Confidence avg</span><span class="stat-val-purple" id="stat-conf">—</span></div>
+    <div style="padding:12px 14px;border-top:1px solid var(--border);">
+      <div class="sidebar-label" style="padding:0 0 8px;">Stats</div>
+      <div class="stat-row"><span style="color:var(--text2)">Fixed</span><span class="sv-green" id="stat-fixed">0 / 0</span></div>
+      <div class="stat-row"><span style="color:var(--text2)">Avg fix time</span><span class="sv-blue" id="stat-time">—</span></div>
+      <div class="stat-row"><span style="color:var(--text2)">Hours saved</span><span class="sv-amber" id="stat-saved">—</span></div>
+      <div class="stat-row"><span style="color:var(--text2)">Confidence avg</span><span class="sv-purple" id="stat-conf">—</span></div>
     </div>
   </div>
 
-  <!-- CONTENT -->
   <div class="content" id="content">
     <div class="empty-state">
-      <div style="font-size:52px;">🤖</div>
-      <div style="font-size:16px;font-weight:700;">Fix My CI is watching</div>
-      <div style="font-size:13px;font-family:var(--mono);max-width:380px;line-height:1.7;">
-        When a GitLab pipeline fails, the agent automatically fetches the logs, finds the root cause, generates a fix, and opens a Merge Request.<br><br>
-        Trigger a fix manually using the form on the left, or configure a GitLab webhook to point to <code style="color:var(--blue);">POST /webhook/gitlab</code>
+      <img src="/static/assets/robot.svg" style="width:64px;height:64px;opacity:0.5;" alt="Agent" />
+      <div style="font-size:18px;font-weight:700;color:var(--text);">Fix My CI is watching</div>
+      <div style="font-size:13px;max-width:400px;line-height:1.7;color:var(--text2);">
+        When a GitLab or GitHub pipeline fails, the agent fetches the logs, finds the root cause, generates a fix, and opens a Merge Request automatically.<br><br>
+        Trigger manually using the form on the left, or configure a webhook at <code style="color:var(--blue);background:var(--surface);padding:2px 6px;border-radius:4px;font-size:12px;">POST /webhook/gitlab</code>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-const API = '';  // same origin
-let pipelines = {};
-let selectedId = null;
-let pollInterval = null;
+const API='';
+let pipelines={};
+let selectedId=null;
 
-// ── Polling ──────────────────────────────────────────────────────
-async function poll() {
-  try {
-    const res = await fetch(`${API}/fix/all`);
-    const all = await res.json();
-    all.forEach(p => { pipelines[p.pipeline_id] = p; });
-    renderSidebar();
-    updateStats();
-    if (selectedId && pipelines[selectedId]) renderDetail(pipelines[selectedId]);
-    document.getElementById('watch-count').textContent = `Watching ${all.length} pipeline${all.length !== 1 ? 's' : ''}`;
-  } catch (e) {
-    // Server may not be running in static demo
-  }
+async function poll(){
+  try{
+    const all=await(await fetch(API+'/fix/all')).json();
+    all.forEach(p=>{pipelines[p.pipeline_id]=p;});
+    renderSidebar();updateStats();
+    if(selectedId&&pipelines[selectedId])renderDetail(pipelines[selectedId]);
+    document.getElementById('watch-count').textContent=`Watching ${all.length} pipeline${all.length!==1?'s':''}`;
+  }catch(e){}
 }
 
-// ── Trigger Manual Fix ───────────────────────────────────────────
-async function triggerFix() {
-  const url = document.getElementById('inp-gitlab-url').value.trim() || 'https://gitlab.com';
-  const token = document.getElementById('inp-token').value.trim();
-  const project = document.getElementById('inp-project').value.trim();
-  const pipeline = document.getElementById('inp-pipeline').value.trim();
-
-  if (!token || !project || !pipeline) {
-    alert('Please fill in Token, Project ID, and Pipeline ID.');
-    return;
-  }
-
-  try {
-    const res = await fetch(`${API}/fix/manual`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ gitlab_url: url, gitlab_token: token, project_id: project, pipeline_id: pipeline })
-    });
-    const data = await res.json();
-    pipelines[data.pipeline_id] = { pipeline_id: data.pipeline_id, status: 'analyzing' };
-    selectedId = data.pipeline_id;
-    renderSidebar();
-    renderDetail(pipelines[data.pipeline_id]);
-  } catch (e) {
-    alert('Could not reach API. Make sure the server is running on port 8000.');
-  }
+async function loadHistory(){
+  try{
+    const rows=await(await fetch(API+'/history?limit=30')).json();
+    const list=document.getElementById('history-list');
+    if(!rows.length){list.innerHTML=`<div style="padding:16px 14px;font-size:12px;color:var(--text3);">No fix history yet.</div>`;return;}
+    list.innerHTML=rows.map(r=>`
+      <div class="history-item" onclick='renderDetail(${JSON.stringify(r)})'>
+        <div class="history-title">Pipeline #${r.pipeline_id}
+          <span class="pipe-tag ${r.status==='mr_created'?'tag-ok':'tag-fail'}" style="margin-left:6px;">${r.status==='mr_created'?'✓ Fixed':'✕ Error'}</span>
+          <span class="pipe-tag ${r.platform==='github'?'tag-github':'tag-gitlab'}">${r.platform||'gitlab'}</span>
+        </div>
+        <div class="history-meta">${(r.root_cause||'Unknown').slice(0,60)}</div>
+        <div class="history-meta">${(r.created_at||'').slice(0,16).replace('T',' ')}</div>
+      </div>`).join('');
+  }catch(e){document.getElementById('history-list').innerHTML=`<div style="padding:16px 14px;font-size:12px;color:var(--text3);">Could not load history.</div>`;}
 }
 
-// ── Render Sidebar ───────────────────────────────────────────────
-function renderSidebar() {
-  const list = document.getElementById('pipeline-list');
-  const ids = Object.keys(pipelines);
-  if (!ids.length) {
-    list.innerHTML = `<div style="padding:20px 16px;font-size:12px;font-family:var(--mono);color:var(--text3);">No pipelines tracked yet.</div>`;
-    return;
-  }
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if(name==='history')loadHistory();
+}
 
-  list.innerHTML = ids.map(id => {
-    const p = pipelines[id];
-    const dotClass = p.status === 'mr_created' ? 'ok' : p.status === 'error' ? 'fail' : ['analyzing','generating_fix','creating_mr'].includes(p.status) ? 'working' : 'fail';
-    const tagClass = p.status === 'mr_created' ? 'tag-fixed' : ['analyzing','generating_fix','creating_mr'].includes(p.status) ? 'tag-working' : 'tag-fail';
-    const tagText = {
-      analyzing: '⟳ Analyzing',
-      generating_fix: '⟳ Generating Fix',
-      creating_mr: '⟳ Creating MR',
-      mr_created: '✓ MR Created',
-      error: '✕ Error',
-    }[p.status] || '● Failed';
+async function triggerFix(){
+  const url=document.getElementById('inp-gitlab-url').value.trim()||'https://gitlab.com';
+  const token=document.getElementById('inp-token').value.trim();
+  const project=document.getElementById('inp-project').value.trim();
+  const pipeline=document.getElementById('inp-pipeline').value.trim();
+  if(!token||!project||!pipeline){alert('Fill in Token, Project ID, and Pipeline ID.');return;}
+  try{
+    const data=await(await fetch(API+'/fix/manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gitlab_url:url,gitlab_token:token,project_id:project,pipeline_id:pipeline})})).json();
+    pipelines[data.pipeline_id]={pipeline_id:data.pipeline_id,status:'analyzing'};
+    selectedId=data.pipeline_id;renderSidebar();renderDetail(pipelines[data.pipeline_id]);
+  }catch(e){alert('Could not reach API. Make sure the server is running on port 8000.');}
+}
 
-    return `<div class="pipeline-item status-${p.status} ${selectedId === id ? 'active' : ''}" onclick="selectPipeline('${id}')">
-      <div class="status-dot ${dotClass}"></div>
+function renderSidebar(){
+  const list=document.getElementById('pipeline-list');
+  const ids=Object.keys(pipelines);
+  if(!ids.length){list.innerHTML=`<div style="padding:16px 14px;font-size:12px;color:var(--text3);">No pipelines yet.</div>`;return;}
+  list.innerHTML=ids.map(id=>{
+    const p=pipelines[id];
+    const dc=p.status==='mr_created'?'ok':['analyzing','generating_fix','creating_mr'].includes(p.status)?'working':'fail';
+    const tc=p.status==='mr_created'?'tag-ok':['analyzing','generating_fix','creating_mr'].includes(p.status)?'tag-working':'tag-fail';
+    const tl={analyzing:'⟳ Analyzing',generating_fix:'⟳ Generating',creating_mr:'⟳ Creating MR',mr_created:'✓ Fixed',error:'✕ Error'}[p.status]||'● Failed';
+    return `<div class="pipeline-item status-${p.status} ${selectedId===id?'active':''}" onclick="selectPipeline('${id}')">
+      <div class="sdot ${dc}"></div>
       <div class="pipe-info">
         <div class="pipe-name">Pipeline #${id}</div>
-        <div class="pipe-meta">${p.status}</div>
-        <span class="pipe-tag ${tagClass}">${tagText}</span>
+        <div class="pipe-meta">${p.project_id||''}</div>
+        <div style="margin-top:4px;">
+          <span class="pipe-tag ${p.platform==='github'?'tag-github':'tag-gitlab'}">${p.platform||'gitlab'}</span>
+          <span class="pipe-tag ${tc}" style="margin-left:4px;">${tl}</span>
+          ${p.from_cache?'<span class="pipe-tag tag-cache" style="margin-left:4px;">⚡ cached</span>':''}
+        </div>
       </div>
     </div>`;
   }).join('');
 }
 
-// ── Select Pipeline ──────────────────────────────────────────────
-function selectPipeline(id) {
-  selectedId = id;
-  renderSidebar();
-  renderDetail(pipelines[id]);
-}
+function selectPipeline(id){selectedId=id;renderSidebar();renderDetail(pipelines[id]);}
 
-// ── Render Detail ────────────────────────────────────────────────
-function renderDetail(p) {
-  const content = document.getElementById('content');
+function renderDetail(p){
+  const content=document.getElementById('content');
+  const order=['analyzing','generating_fix','creating_mr','mr_created'];
+  const cur=order.indexOf(p.status);
+  const stepCls=s=>{const me=order.indexOf(s);return cur>me?'step-done':cur===me?'step-active':'step-pending';};
+  const stepLbl=(s,l)=>{const c=stepCls(s);return`<div class="agent-step ${c}">${c==='step-done'?'✓ ':c==='step-active'?'⟳ ':'○ '}${l}</div>`;};
+  const isWorking=['analyzing','generating_fix','creating_mr'].includes(p.status);
+  const sbClass=p.status==='mr_created'?'sb-done':p.status==='error'?'sb-error':isWorking?'sb-working':'sb-failed';
+  const sbLabel={analyzing:'Analyzing logs',generating_fix:'Generating fix',creating_mr:'Creating MR',mr_created:'Merge request created',error:'Error'}[p.status]||'Failed';
+  const confPct=p.confidence?Math.round(p.confidence*100):null;
+  const hasVulns=p.vulnerabilities?.length;
+  const hasSecrets=p.secrets_found?.length;
 
-  const stepClass = (step) => {
-    const order = ['analyzing', 'generating_fix', 'creating_mr', 'mr_created'];
-    const cur = order.indexOf(p.status);
-    const me = ['analyzing', 'generating_fix', 'creating_mr', 'mr_created'].indexOf(step);
-    if (cur > me) return 'step-done';
-    if (cur === me) return 'step-active';
-    return 'step-pending';
-  };
+  let diffHTML='';
+  (p.file_changes||[]).forEach(fc=>{
+    diffHTML+=`<div class="fix-panel"><div class="fix-header"><span class="fix-title">${esc(fc.path)}</span><span style="font-size:10px;color:var(--text2);">${fc.change_type||''}</span></div><div class="diff-view">${fc.patch?renderPatch(fc.patch):'<span class="diff-ctx">See MR for full diff</span>'}</div></div>`;
+  });
 
-  const stepLabel = (step, label) => {
-    const cls = stepClass(step);
-    const prefix = cls === 'step-done' ? '✓ ' : cls === 'step-active' ? '⟳ ' : '○ ';
-    return `<div class="agent-step ${cls}">${prefix}${label}</div>`;
-  };
+  const explainHTML=p.explain_text?`<div class="section"><div class="section-title">Explanation</div><div class="explain-box">${esc(p.explain_text)}</div></div>`:'';
 
-  const statusLabel = {
-    analyzing: '● Analyzing logs',
-    generating_fix: '● Generating fix',
-    creating_mr: '● Creating MR',
-    mr_created: '✓ MR Created',
-    error: '✕ Error',
-  }[p.status] || '● Processing';
-
-  let diffHTML = '';
-  if (p.file_changes?.length) {
-    p.file_changes.forEach(fc => {
-      diffHTML += `<div style="margin-bottom:12px;">
-        <div class="fix-panel">
-          <div class="fix-header">
-            <span class="fix-title">✓ ${fc.path}</span>
-            <span style="font-size:10px;font-family:var(--mono);color:var(--green);">${fc.change_type}</span>
-          </div>
-          <div class="diff-view">${fc.patch ? renderPatch(fc.patch) : '<span class="diff-ctx">See MR for full diff</span>'}</div>
-        </div>
-      </div>`;
-    });
-  } else if (p.status !== 'mr_created') {
-    diffHTML = `<div style="font-size:12px;font-family:var(--mono);color:var(--text3);">Fix will appear here once generated...</div>`;
+  let secHTML='';
+  if(hasVulns||hasSecrets){
+    secHTML='<div class="section"><div class="section-title">Security</div>';
+    if(hasSecrets){
+      secHTML+=`<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px;">⚠️ Secrets in Logs</div>`;
+      p.secrets_found.forEach(s=>{secHTML+=`<div class="alert-box alert-critical"><div class="alert-title">${esc(s.type.replace(/_/g,' '))}<span class="severity-badge sev-${s.severity}">${s.severity}</span></div><div class="alert-meta">In ${esc(s.source)} · line ${s.line} · ${esc(s.redacted_value)}</div><div class="alert-meta" style="color:var(--red);margin-top:2px;">${esc(s.recommendation)}</div></div>`;});
+      secHTML+='</div>';
+    }
+    if(hasVulns){
+      secHTML+=`<div><div style="font-size:11px;font-weight:700;color:var(--amber);margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px;">🔒 Vulnerable Packages</div>`;
+      p.vulnerabilities.forEach(v=>{secHTML+=`<div class="alert-box alert-${v.severity}"><div class="alert-title">${esc(v.package)} ${esc(v.current_version)}<span class="severity-badge sev-${v.severity}">${v.severity}</span></div><div class="alert-meta">${esc(v.cve)} — ${esc(v.description)}</div><div class="alert-meta" style="margin-top:2px;">Fix: ${esc(v.recommendation)}</div></div>`;});
+      secHTML+='</div>';
+    }
+    secHTML+='</div>';
   }
 
-  const mrBanner = p.mr_url ? `
-    <div class="mr-banner">
-      <div style="font-size:24px;">🎉</div>
-      <div>
-        <div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:3px;">Merge Request Created</div>
-        <a class="mr-link" href="${p.mr_url}" target="_blank">${p.mr_url}</a>
-        <div class="mr-meta">Awaiting review · auto-fix</div>
-      </div>
-    </div>` : '';
+  let optHTML='';
+  if(p.optimizer_suggestions?.length){
+    optHTML='<div class="section"><div class="section-title">Pipeline Optimizations</div>';
+    p.optimizer_suggestions.forEach(o=>{optHTML+=`<div class="opt-item"><span class="opt-impact impact-${o.impact||'low'}">${o.impact}</span><div><div class="opt-title">${esc(o.title)}</div><div class="opt-saving">Saves ${esc(o.estimated_saving)}</div></div></div>`;});
+    optHTML+='</div>';
+  }
 
-  const confPct = p.confidence ? Math.round(p.confidence * 100) : null;
+  const mrBanner=p.mr_url?`<div class="mr-banner"><div style="font-size:18px;color:var(--green);">✓</div><div><div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:2px;">Merge request created${p.from_cache?'<span class="cache-badge">⚡ from cache</span>':''}</div><a class="mr-link" href="${esc(p.mr_url)}" target="_blank">${esc(p.mr_url)}</a><div style="font-size:11px;color:var(--text2);margin-top:2px;">Ready for review</div></div></div>`:'';
 
-  content.innerHTML = `
+  content.innerHTML=`
     <div class="hero-panel">
-      <span class="error-badge">${statusLabel}</span>
-      <div class="pipeline-title">Pipeline #${p.pipeline_id}</div>
-      <div class="pipeline-sub">Status: ${p.status}</div>
+      <span class="status-badge ${sbClass}">${sbLabel}</span>
+      <div class="pipeline-title">Pipeline #${esc(p.pipeline_id)} <span class="pipe-tag ${p.platform==='github'?'tag-github':'tag-gitlab'}" style="font-size:11px;vertical-align:middle;">${p.platform||'gitlab'}</span></div>
+      <div class="pipeline-sub">${esc(p.project_id||'')} · ${esc(p.category||p.status)}</div>
     </div>
-
     <div class="stats-row">
-      <div class="stat-card"><div class="stat-label">Status</div><div class="stat-value" style="font-size:14px;font-family:var(--mono);color:var(--amber)">${p.status}</div></div>
-      <div class="stat-card"><div class="stat-label">Confidence</div><div class="stat-value sv-blue">${confPct !== null ? confPct + '%' : '—'}</div></div>
-      <div class="stat-card"><div class="stat-label">MR</div><div class="stat-value sv-green" style="font-size:14px;">${p.mr_url ? '✓ Open' : '—'}</div></div>
+      <div class="stat-card"><div class="stat-label">Status</div><div class="stat-value" style="font-size:14px;color:var(--text2);">${p.status}</div></div>
+      <div class="stat-card"><div class="stat-label">Confidence</div><div class="stat-value" style="color:var(--blue);">${confPct!==null?confPct+'%':'—'}</div></div>
+      <div class="stat-card"><div class="stat-label">Security</div><div class="stat-value" style="font-size:14px;color:${hasVulns||hasSecrets?'var(--red)':'var(--green)'};">${hasVulns||hasSecrets?`${(p.vulnerabilities?.length||0)+(p.secrets_found?.length||0)} issues`:'✓ Clean'}</div></div>
+      <div class="stat-card"><div class="stat-label">Optimizations</div><div class="stat-value" style="font-size:14px;color:var(--amber);">${p.optimizer_suggestions?.length?p.optimizer_suggestions.length+' tips':'—'}</div></div>
     </div>
-
     ${mrBanner}
-
     <div class="section">
       <div class="section-title">Agent Workflow</div>
       <div class="agent-panel">
         <div class="agent-header">
-          <div class="agent-icon">🤖</div>
-          <div style="flex:1;">
-            <div style="font-size:13px;font-weight:600;">Fix My CI Agent</div>
-            <div style="font-size:11px;font-family:var(--mono);color:var(--purple);">${statusLabel}<span class="dots"><span>.</span><span>.</span><span>.</span></span></div>
-          </div>
+          <div class="agent-avatar"><img src="/static/assets/robot.svg" style="width:16px;height:16px;display:block;" alt="Agent" /></div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:600;">Repair Agent</div><div style="font-size:11px;color:var(--text2);">${sbLabel}${isWorking?'<span class="dots" style="margin-left:2px;"><span>.</span><span>.</span><span>.</span></span>':''}</div></div>
+          ${p.from_cache?'<span class="cache-badge">⚡ cached fix</span>':''}
         </div>
         <div class="agent-body">
-          <div class="agent-steps">
-            ${stepLabel('analyzing', 'Fetch logs')}
-            ${stepLabel('generating_fix', 'Generate fix')}
-            ${stepLabel('creating_mr', 'Create MR')}
-            ${stepLabel('mr_created', 'Done')}
-          </div>
-          ${p.root_cause ? `
-          <div class="root-cause">
-            <div class="rc-label">Root Cause</div>
-            <div class="rc-text">${escHtml(p.root_cause)}</div>
-          </div>` : ''}
-          ${confPct !== null ? `
-          <div class="confidence-row">
-            <span class="conf-label">Confidence</span>
-            <div class="conf-bar"><div class="conf-fill" style="width:${confPct}%"></div></div>
-            <span class="conf-pct">${confPct}%</span>
-          </div>` : ''}
-          ${p.fix_description ? `
-          <div style="margin-bottom:12px;">
-            <div class="rc-label" style="color:var(--green);">Fix Description</div>
-            <div class="rc-text" style="background:var(--green-dim);border:1px solid rgba(0,208,132,0.2);border-radius:8px;padding:10px 12px;">${escHtml(p.fix_description)}</div>
-          </div>` : ''}
+          <div class="agent-steps">${stepLbl('analyzing','Fetch logs')}${stepLbl('generating_fix','Generate fix')}${stepLbl('creating_mr','Create MR')}${stepLbl('mr_created','Done')}</div>
+          ${p.root_cause?`<div class="root-cause"><div class="box-label" style="color:var(--red);">Root Cause</div><div class="box-text">${esc(p.root_cause)}</div></div>`:''}
+          ${confPct!==null?`<div class="conf-row"><span class="conf-label">Confidence</span><div class="conf-bar"><div class="conf-fill" style="width:${confPct}%"></div></div><span class="conf-pct">${confPct}%</span></div>`:''}
+          ${p.fix_description?`<div class="fix-panel" style="margin-bottom:10px;"><div class="fix-header"><span class="fix-title">Fix Description</span></div><div class="diff-view" style="color:var(--green);font-family:var(--sans);">${esc(p.fix_description)}</div></div>`:''}
           ${diffHTML}
         </div>
       </div>
     </div>
-
-    ${p.mr_url ? `
+    ${explainHTML}${secHTML}${optHTML}
     <div class="actions-row">
-      <a href="${p.mr_url}" target="_blank" class="btn btn-primary" style="text-decoration:none;">🔗 Review Merge Request</a>
-    </div>` : p.status !== 'mr_created' ? `
-    <div class="actions-row">
+      ${p.mr_url?`<a href="${esc(p.mr_url)}" target="_blank" class="btn btn-primary" style="text-decoration:none;">→ Review MR</a>`:''}
       <button class="btn btn-secondary" onclick="poll()">↻ Refresh</button>
-    </div>` : ''}
-  `;
+    </div>`;
 }
 
-function renderPatch(patch) {
-  return patch.split('\n').map(line => {
-    if (line.startsWith('- ')) return `<span class="diff-del">- ${escHtml(line.slice(2))}</span>`;
-    if (line.startsWith('+ ')) return `<span class="diff-add">+ ${escHtml(line.slice(2))}</span>`;
-    return `<span class="diff-ctx">  ${escHtml(line)}</span>`;
-  }).join('');
+function renderPatch(patch){return patch.split('\n').map(l=>l.startsWith('- ')?`<span class="diff-del">- ${esc(l.slice(2))}</span>`:l.startsWith('+ ')?`<span class="diff-add">+ ${esc(l.slice(2))}</span>`:`<span class="diff-ctx">  ${esc(l)}</span>`).join('');}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function updateStats(){
+  const all=Object.values(pipelines);
+  const fixed=all.filter(p=>p.status==='mr_created').length;
+  document.getElementById('stat-fixed').textContent=`${fixed} / ${all.length}`;
+  const confs=all.filter(p=>p.confidence).map(p=>p.confidence);
+  if(confs.length)document.getElementById('stat-conf').textContent=Math.round(confs.reduce((a,b)=>a+b)/confs.length*100)+'%';
+  if(fixed>0){document.getElementById('stat-time').textContent='~43s';document.getElementById('stat-saved').textContent=`~${(fixed*.5).toFixed(1)} hrs`;}
 }
-
-function escHtml(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-}
-
-function updateStats() {
-  const all = Object.values(pipelines);
-  const fixed = all.filter(p => p.status === 'mr_created').length;
-  document.getElementById('stat-fixed').textContent = `${fixed} / ${all.length}`;
-  const confs = all.filter(p => p.confidence).map(p => p.confidence);
-  if (confs.length) {
-    document.getElementById('stat-conf').textContent = Math.round(confs.reduce((a,b)=>a+b,0)/confs.length*100) + '%';
-  }
-  if (fixed > 0) {
-    document.getElementById('stat-time').textContent = '~43s';
-    document.getElementById('stat-saved').textContent = `~${(fixed * 0.5).toFixed(1)} hrs`;
-  }
-}
-
-// Start polling
-poll();
-pollInterval = setInterval(poll, 3000);
+poll();setInterval(poll,3000);
 </script>
 </body>
 </html>
