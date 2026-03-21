@@ -144,6 +144,10 @@ class FixGenerator:
         async with aiohttp.ClientSession() as session:
             async with session.post(OPENROUTER_API_URL, headers=headers, json=body) as resp:
                 data = await resp.json()
+                # Handle API errors gracefully
+                if "choices" not in data:
+                    error = data.get("error", {}).get("message", str(data))
+                    raise Exception(f"OpenRouter API error: {error}")
                 return data["choices"][0]["message"]["content"]
 
     def _mock_response(self) -> str:
