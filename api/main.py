@@ -16,7 +16,7 @@ from agent.security_scanner import SecurityScanner
 from agent.pipeline_optimizer import PipelineOptimizer
 from utils.gitlab_api import GitLabAPI
 from utils.github_api import GitHubAPI
-from utils.database import save_fix, get_history, get_stats, find_similar_fix
+from utils.database import save_fix, get_history, get_stats, find_similar_fix, check_rate_limit, increment_usage
 
 app = FastAPI(title="Fix My CI", version="2.0.0")
 app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
@@ -54,10 +54,14 @@ async def gitlab_webhook(payload: WebhookPayload, background_tasks: BackgroundTa
     attrs = payload.object_attributes
     if attrs.get("status") != "failed":
         return {"status": "ignored", "reason": "pipeline not failed"}
+    rate = check_rate_limit()
+    if not rate["allowed"]:
+        return {"status": "rate_limited", "message": f"Daily limit of {rate['limit']} fixes reached. Resets at midnight UTC.", "used": rate["used"], "limit": rate["limit"]}
     pipeline_id = str(attrs.get("id"))
     project_id = str(payload.project.get("id"))
     token = os.getenv("GITLAB_TOKEN", "")
     gitlab_url = os.getenv("GITLAB_URL", "https://gitlab.com")
+    increment_usage()
     fix_statuses[pipeline_id] = {"pipeline_id": pipeline_id, "status": "analyzing", "platform": "gitlab"}
     background_tasks.add_task(run_gitlab_agent, project_id, pipeline_id, token, gitlab_url)
     return {"status": "accepted", "pipeline_id": pipeline_id}
@@ -79,6 +83,10 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
     repo_name = repo.get("name", "")
     run_id = str(run.get("id", ""))
     token = os.getenv("GITHUB_TOKEN", "")
+    rate = check_rate_limit()
+    if not rate["allowed"]:
+        return {"status": "rate_limited", "message": f"Daily limit of {rate['limit']} fixes reached. Resets at midnight UTC.", "used": rate["used"], "limit": rate["limit"]}
+    increment_usage()
     fix_statuses[run_id] = {"pipeline_id": run_id, "status": "analyzing", "platform": "github"}
     background_tasks.add_task(run_github_agent, owner, repo_name, run_id, token)
     return {"status": "accepted", "run_id": run_id}
@@ -86,6 +94,10 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
 
 @app.post("/fix/manual")
 async def manual_fix(request: ManualFixRequest, background_tasks: BackgroundTasks):
+    rate = check_rate_limit()
+    if not rate["allowed"]:
+        raise HTTPException(status_code=429, detail=f"Daily limit of {rate['limit']} fixes reached. Resets at midnight UTC.")
+    increment_usage()
     fix_statuses[request.pipeline_id] = {"pipeline_id": request.pipeline_id, "status": "analyzing", "platform": request.platform}
     background_tasks.add_task(run_gitlab_agent, request.project_id, request.pipeline_id, request.gitlab_token, request.gitlab_url)
     return {"status": "accepted", "pipeline_id": request.pipeline_id}
@@ -113,9 +125,14 @@ async def get_fix_stats():
     return get_stats()
 
 
+@app.get("/usage")
+async def get_usage():
+    return check_rate_limit()
+
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "fix-my-ci", "version": "2.0.0"}
+    rate = check_rate_limit()
+    return {"status": "ok", "service": "fix-my-ci", "version": "2.0.0", "usage_today": rate["used"], "daily_limit": rate["limit"], "remaining": rate["remaining"]}
 
 
 async def run_gitlab_agent(project_id: str, pipeline_id: str, token: str, gitlab_url: str):

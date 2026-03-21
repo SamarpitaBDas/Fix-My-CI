@@ -1,10 +1,11 @@
 import sqlite3
 import json
 import os
-from datetime import datetime
+from datetime import datetime, date
 from typing import Optional
 
 DB_PATH = os.getenv("DB_PATH", "fixmyci.db")
+DAILY_LIMIT = int(os.getenv("DAILY_LIMIT", "1000"))
 
 
 def get_conn():
@@ -52,9 +53,64 @@ def init_db():
         )
     """)
 
+    c.execute("""
+        CREATE TABLE IF NOT EXISTS usage_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            day TEXT NOT NULL,
+            count INTEGER DEFAULT 0,
+            UNIQUE(day)
+        )
+    """)
+
     conn.commit()
     conn.close()
 
+
+# ── Rate Limiting ─────────────────────────────────────────────────────────────
+
+def get_today_usage() -> int:
+    """Return how many fixes have been triggered today."""
+    today = date.today().isoformat()
+    conn = get_conn()
+    c = conn.cursor()
+    c.execute("SELECT count FROM usage_log WHERE day = ?", (today,))
+    row = c.fetchone()
+    conn.close()
+    return row["count"] if row else 0
+
+
+def increment_usage() -> int:
+    """Increment today's usage counter. Returns new count."""
+    today = date.today().isoformat()
+    conn = get_conn()
+    c = conn.cursor()
+    c.execute("""
+        INSERT INTO usage_log (day, count) VALUES (?, 1)
+        ON CONFLICT(day) DO UPDATE SET count = count + 1
+    """, (today,))
+    conn.commit()
+    c.execute("SELECT count FROM usage_log WHERE day = ?", (today,))
+    count = c.fetchone()["count"]
+    conn.close()
+    return count
+
+
+def check_rate_limit() -> dict:
+    """
+    Check if the daily limit has been reached.
+    Returns { allowed: bool, used: int, limit: int, remaining: int }
+    """
+    used = get_today_usage()
+    remaining = max(0, DAILY_LIMIT - used)
+    return {
+        "allowed": used < DAILY_LIMIT,
+        "used": used,
+        "limit": DAILY_LIMIT,
+        "remaining": remaining,
+    }
+
+
+# ── Fix History ───────────────────────────────────────────────────────────────
 
 def save_fix(data: dict):
     conn = get_conn()
@@ -115,6 +171,7 @@ def get_stats() -> dict:
     c.execute("SELECT category, COUNT(*) as cnt FROM fix_history GROUP BY category ORDER BY cnt DESC LIMIT 5")
     top_categories = [dict(r) for r in c.fetchall()]
     conn.close()
+    rate = check_rate_limit()
     hours_saved = fixed * 0.5
     return {
         "total": total,
@@ -122,11 +179,13 @@ def get_stats() -> dict:
         "avg_confidence": round(avg_conf, 2),
         "hours_saved": round(hours_saved, 1),
         "top_categories": top_categories,
+        "usage_today": rate["used"],
+        "daily_limit": rate["limit"],
+        "remaining_today": rate["remaining"],
     }
 
 
 def find_similar_fix(pattern_name: str) -> Optional[dict]:
-    """Return a cached fix for a known pattern if one exists."""
     if not pattern_name:
         return None
     conn = get_conn()

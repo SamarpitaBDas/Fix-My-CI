@@ -153,6 +153,11 @@
       <div class="stat-row"><span style="color:var(--text2)">Avg fix time</span><span class="sv-blue" id="stat-time">—</span></div>
       <div class="stat-row"><span style="color:var(--text2)">Hours saved</span><span class="sv-amber" id="stat-saved">—</span></div>
       <div class="stat-row"><span style="color:var(--text2)">Confidence avg</span><span class="sv-purple" id="stat-conf">—</span></div>
+      <div style="margin-top:6px;padding-top:6px;border-top:1px solid var(--border);">
+        <div class="stat-row"><span style="color:var(--text2)">Used today</span><span id="stat-used" class="sv-blue">—</span></div>
+        <div style="height:4px;background:var(--surface2);border-radius:2px;margin-top:4px;overflow:hidden;"><div id="usage-bar" style="height:100%;background:var(--blue);border-radius:2px;width:0%;transition:width .5s;"></div></div>
+        <div style="font-size:10px;color:var(--text3);margin-top:3px;" id="stat-limit">of 1000 daily fixes</div>
+      </div>
     </div>
   </div>
 
@@ -215,7 +220,9 @@ async function triggerFix(){
   const pipeline=document.getElementById('inp-pipeline').value.trim();
   if(!token||!project||!pipeline){alert('Fill in Token, Project ID, and Pipeline ID.');return;}
   try{
-    const data=await(await fetch(API+'/fix/manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gitlab_url:url,gitlab_token:token,project_id:project,pipeline_id:pipeline})})).json();
+    const resp=await fetch(API+'/fix/manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({gitlab_url:url,gitlab_token:token,project_id:project,pipeline_id:pipeline})});
+    if(resp.status===429){const err=await resp.json();alert('Daily limit reached: '+err.detail+' Resets at midnight UTC.');return;}
+    const data=await resp.json();
     pipelines[data.pipeline_id]={pipeline_id:data.pipeline_id,status:'analyzing'};
     selectedId=data.pipeline_id;renderSidebar();renderDetail(pipelines[data.pipeline_id]);
   }catch(e){alert('Could not reach API. Make sure the server is running on port 8000.');}
@@ -331,13 +338,22 @@ function renderDetail(p){
 
 function renderPatch(patch){return patch.split('\n').map(l=>l.startsWith('- ')?`<span class="diff-del">- ${esc(l.slice(2))}</span>`:l.startsWith('+ ')?`<span class="diff-add">+ ${esc(l.slice(2))}</span>`:`<span class="diff-ctx">  ${esc(l)}</span>`).join('');}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
-function updateStats(){
+async function updateStats(){
   const all=Object.values(pipelines);
   const fixed=all.filter(p=>p.status==='mr_created').length;
   document.getElementById('stat-fixed').textContent=`${fixed} / ${all.length}`;
   const confs=all.filter(p=>p.confidence).map(p=>p.confidence);
   if(confs.length)document.getElementById('stat-conf').textContent=Math.round(confs.reduce((a,b)=>a+b)/confs.length*100)+'%';
   if(fixed>0){document.getElementById('stat-time').textContent='~43s';document.getElementById('stat-saved').textContent=`~${(fixed*.5).toFixed(1)} hrs`;}
+  try{
+    const r=await(await fetch('/usage')).json();
+    const pct=Math.min(100,Math.round(r.used/r.limit*100));
+    document.getElementById('stat-used').textContent=`${r.used} / ${r.limit}`;
+    document.getElementById('stat-used').style.color=r.remaining===0?'var(--red)':r.remaining<100?'var(--amber)':'var(--blue)';
+    document.getElementById('usage-bar').style.width=pct+'%';
+    document.getElementById('usage-bar').style.background=r.remaining===0?'var(--red)':r.remaining<100?'var(--amber)':'var(--blue)';
+    document.getElementById('stat-limit').textContent=r.remaining===0?'Limit reached — resets at midnight UTC':`${r.remaining} remaining today`;
+  }catch(e){}
 }
 poll();setInterval(poll,3000);
 </script>

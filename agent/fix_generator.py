@@ -2,6 +2,8 @@ import os
 import json
 import re
 import aiohttp
+from typing import Optional
+
 
 ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
 OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -9,6 +11,12 @@ GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini
 
 
 class FixGenerator:
+    """
+    Sends CI failure context to an LLM and parses the returned fix.
+    Supports Claude (Anthropic) and OpenRouter (free models).
+    Set ANTHROPIC_API_KEY or OPENROUTER_API_KEY in your environment.
+    """
+
     def __init__(self):
         self.anthropic_key = os.getenv("ANTHROPIC_API_KEY", "")
         self.openrouter_key = os.getenv("OPENROUTER_API_KEY", "")
@@ -49,6 +57,7 @@ class FixGenerator:
                     )
                 else:
                     new_config = f"before_script:\n  - pip install {pkg_name}\n\n" + ci_config
+
                 return {
                     "description": f"Add missing pip package: {pkg_name}",
                     "confidence": 0.92,
@@ -60,6 +69,7 @@ class FixGenerator:
     def _build_prompt(self, logs, ci_config, parsed_error):
         with open(os.path.join(os.path.dirname(__file__), "../prompts/fix_ci_prompt.txt")) as f:
             template = f.read()
+
         return template.format(
             logs=parsed_error.get("raw_context", logs)[:3000],
             ci_config=ci_config[:2000] if ci_config else "(not available)",
@@ -147,10 +157,14 @@ class FixGenerator:
                 return json.loads(json_match.group(1))
             except Exception:
                 pass
+
+        # Try raw JSON
         try:
             return json.loads(raw)
         except Exception:
             pass
+
+        # Fallback: treat whole response as explanation
         return {
             "description": parsed_error.get("root_cause", "CI fix"),
             "confidence": 0.7,
