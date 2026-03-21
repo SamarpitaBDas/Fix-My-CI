@@ -11,43 +11,43 @@
   body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden}
   .topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:100}
   .logo{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700}
-  .logo-box{width:28px;height:28px;background:linear-gradient(135deg,#da3633,#8250df);border-radius:6px;display:flex;align-items:center;justify-content:center;padding:5px}
-  .badge-live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);background:var(--green-dim);border:1px solid var(--border);padding:4px 10px;border-radius:6px;font-weight:500}
-  .dot-live{width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 1.5s infinite}
-  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-  @keyframes blink{0%,80%,100%{opacity:.3}40%{opacity:1}}
+  .logo-box{width:28px;height:28px;background:#2c3e50;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:5px}
+  .badge-live{display:flex;align-items:center;gap:6px;font-size:12px;color:#27ae60;background:#ecf0f1;border:1px solid var(--border);padding:4px 10px;border-radius:6px;font-weight:500}
+  .dot-live{width:5px;height:5px;border-radius:50%;background:#27ae60;animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.8}}
+  @keyframes blink{0%,80%,100%{opacity:.5}40%{opacity:1}}
   .main{display:flex;height:calc(100vh - 57px)}
   .sidebar{width:280px;min-width:280px;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;overflow-y:auto}
   .sidebar-label{padding:12px 14px 8px;font-size:11px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.8px}
   .tab-row{display:flex;border-bottom:1px solid var(--border)}
-  .tab{flex:1;padding:9px 8px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;transition:all .1s}
+  .tab{flex:1;padding:9px 8px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;transition:all .15s ease}
   .tab.active{color:var(--blue);border-bottom-color:var(--blue)}
   .tab:hover:not(.active){background:var(--surface2)}
-  .pipeline-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-left:3px solid transparent;cursor:pointer;transition:background .1s;border-bottom:1px solid var(--border)}
+  .pipeline-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-left:3px solid transparent;cursor:pointer;transition:background .15s ease;border-bottom:1px solid var(--border)}
   .pipeline-item:hover{background:var(--surface2)}
   .pipeline-item.active{background:var(--blue-dim);border-left-color:var(--blue)}
   .pipeline-item.status-failed{border-left-color:var(--red)}
   .pipeline-item.status-mr_created{border-left-color:var(--green)}
   .pipeline-item.status-analyzing,.pipeline-item.status-generating_fix,.pipeline-item.status-creating_mr{border-left-color:var(--amber)}
   .sdot{width:7px;height:7px;border-radius:50%;margin-top:4px;flex-shrink:0}
-  .sdot.fail{background:var(--red)}.sdot.ok{background:var(--green)}.sdot.working{background:var(--amber);animation:pulse .8s infinite}
+  .sdot.fail{background:#e74c3c}.sdot.ok{background:#27ae60}.sdot.working{background:#f39c12;animation:pulse 1.2s infinite}
   .pipe-info{flex:1;min-width:0}
   .pipe-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .pipe-meta{font-size:11px;color:var(--text2);margin-top:2px;font-family:var(--mono)}
   .pipe-tag{font-size:10px;padding:2px 6px;border-radius:4px;margin-top:4px;display:inline-block;font-weight:600}
-  .tag-fail{background:var(--red-dim);color:var(--red)}.tag-ok{background:var(--green-dim);color:var(--green)}.tag-working{background:var(--amber-dim);color:var(--amber)}.tag-cache{background:var(--purple-dim);color:var(--purple)}.tag-github{background:#f6f8fa;color:#24292f;border:1px solid var(--border)}.tag-gitlab{background:#fce9d8;color:#e24329}
+  .tag-fail{background:#fadbd8;color:#c0392b}.tag-ok{background:#d5f4e6;color:#27ae60}.tag-working{background:#fef5e7;color:#d68910}.tag-cache{background:#ecf0f1;color:#34495e}.tag-github{background:#f6f8fa;color:#24292f;border:1px solid var(--border)}.tag-gitlab{background:#fce9d8;color:#e24329}
   .trigger-form{padding:12px;border-top:1px solid var(--border)}
   .trigger-form input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-family:var(--sans);font-size:12px;color:var(--text);margin-bottom:6px;outline:none;transition:border .1s}
   .trigger-form input::placeholder{color:var(--text3)}
   .trigger-form input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(9,105,218,.1)}
-  .btn-trigger{width:100%;padding:8px;background:var(--blue);border:none;border-radius:6px;color:#fff;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer}
-  .btn-trigger:hover{background:#0860ca}
+  .btn-trigger{width:100%;padding:8px;background:#34495e;border:none;border-radius:6px;color:#fff;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;transition:background .15s ease}
+  .btn-trigger:hover{background:#2c3e50}
   .stat-row{display:flex;justify-content:space-between;font-size:12px;padding:4px 0}
   .sv-green{color:var(--green);font-weight:600}.sv-blue{color:var(--blue);font-weight:600}.sv-amber{color:var(--amber);font-weight:600}.sv-purple{color:var(--purple);font-weight:600}
   .content{flex:1;overflow-y:auto;display:flex;flex-direction:column}
   .hero-panel{padding:20px 24px;border-bottom:1px solid var(--border);background:var(--surface)}
   .status-badge{font-size:11px;padding:3px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:5px;font-weight:600;margin-bottom:10px}
-  .sb-failed{background:var(--red-dim);color:var(--red)}.sb-working{background:var(--amber-dim);color:var(--amber)}.sb-done{background:var(--green-dim);color:var(--green)}.sb-error{background:var(--surface2);color:var(--text2)}
+  .sb-failed{background:#fadbd8;color:#c0392b}.sb-working{background:#fef5e7;color:#d68910}.sb-done{background:#d5f4e6;color:#27ae60}.sb-error{background:var(--surface2);color:var(--text2)}
   .pipeline-title{font-size:20px;font-weight:700;margin:6px 0 4px}
   .pipeline-sub{font-size:12px;color:var(--text2);font-family:var(--mono)}
   .stats-row{display:flex;gap:10px;padding:14px 24px;border-bottom:1px solid var(--border)}
@@ -59,49 +59,49 @@
   .section-title::after{content:'';flex:1;height:1px;background:var(--border)}
   .agent-panel{background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden}
   .agent-header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--surface2)}
-  .agent-avatar{width:28px;height:28px;background:linear-gradient(135deg,#da3633,#8250df);border-radius:6px;display:flex;align-items:center;justify-content:center;padding:6px}
+  .agent-avatar{width:28px;height:28px;background:#34495e;border-radius:6px;display:flex;align-items:center;justify-content:center;padding:6px}
   .agent-body{padding:14px}
   .agent-steps{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:14px}
   .agent-step{flex:1;padding:7px 6px;font-size:11px;text-align:center;border-right:1px solid var(--border);transition:all .2s;font-weight:500}
   .agent-step:last-child{border-right:none}
-  .step-done{background:var(--green-dim);color:var(--green)}.step-active{background:var(--amber-dim);color:var(--amber)}.step-pending{color:var(--text3)}
-  .root-cause{background:var(--red-dim);border:1px solid #f5c6c6;border-radius:6px;padding:10px 12px;margin-bottom:12px}
+  .step-done{background:#e8f5e9;color:#2e7d32}.step-active{background:#fff3e0;color:#e65100}.step-pending{color:var(--text3)}
+  .root-cause{background:#fadbd8;border:1px solid #d5b3b3;border-radius:6px;padding:10px 12px;margin-bottom:12px}
   .box-label{font-size:10px;text-transform:uppercase;letter-spacing:.8px;margin-bottom:5px;font-weight:700}
   .box-text{font-size:13px;line-height:1.5}
   .conf-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
   .conf-label{font-size:12px;color:var(--text2);min-width:80px;font-weight:500}
   .conf-bar{flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden}
-  .conf-fill{height:100%;border-radius:3px;background:var(--blue);transition:width 1s ease}
+  .conf-fill{height:100%;border-radius:3px;background:#34495e;transition:width 1s ease}
   .conf-pct{font-size:12px;color:var(--text);min-width:34px;text-align:right;font-weight:600}
   .fix-panel{border:1px solid var(--border);border-radius:6px;overflow:hidden;margin-bottom:10px}
-  .fix-header{padding:8px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--green-dim)}
-  .fix-title{font-size:12px;font-weight:600;color:var(--green);font-family:var(--mono)}
+  .fix-header{padding:8px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:#d5f4e6}
+  .fix-title{font-size:12px;font-weight:600;color:#27ae60;font-family:var(--mono)}
   .diff-view{font-family:var(--mono);font-size:12px;padding:10px 12px;line-height:1.6;max-height:180px;overflow-y:auto;background:var(--surface)}
-  .diff-del{color:var(--red);background:#ffeef0;display:block;padding:0 2px}
-  .diff-add{color:var(--green);background:#e6ffec;display:block;padding:0 2px}
+  .diff-del{color:#c0392b;background:#fadbd8;display:block;padding:0 2px}
+  .diff-add{color:#27ae60;background:#d5f4e6;display:block;padding:0 2px}
   .diff-ctx{color:var(--text2);display:block;padding:0 2px}
-  .explain-box{background:var(--blue-dim);border:1px solid #b6d4fb;border-radius:6px;padding:12px 14px;font-size:13px;line-height:1.6;color:var(--text)}
+  .explain-box{background:#dbeafe;border:1px solid #93c5fd;border-radius:6px;padding:12px 14px;font-size:13px;line-height:1.6;color:var(--text)}
   .alert-box{border-radius:6px;padding:10px 12px;margin-bottom:8px}
-  .alert-critical{background:var(--red-dim);border:1px solid #f5c6c6}
-  .alert-high{background:#fff3cd;border:1px solid #ffc107}
-  .alert-medium{background:var(--amber-dim);border:1px solid #ffd966}
+  .alert-critical{background:#fadbd8;border:1px solid #d5b3b3}
+  .alert-high{background:#fef5e7;border:1px solid #f8d7a1}
+  .alert-medium{background:#fef5e7;border:1px solid #f8d7a1}
   .alert-low{background:var(--surface2);border:1px solid var(--border)}
   .alert-title{font-size:12px;font-weight:600;margin-bottom:3px}
   .alert-meta{font-size:11px;color:var(--text2);font-family:var(--mono)}
   .severity-badge{display:inline-block;font-size:10px;padding:1px 6px;border-radius:10px;font-weight:700;margin-left:6px}
-  .sev-critical{background:var(--red);color:white}.sev-high{background:#e65c00;color:white}.sev-medium{background:var(--amber);color:white}.sev-low{background:var(--text3);color:white}
+  .sev-critical{background:#c0392b;color:white}.sev-high{background:#d68910;color:white}.sev-medium{background:#f39c12;color:white}.sev-low{background:var(--text3);color:white}
   .opt-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--border);border-radius:6px;margin-bottom:8px}
   .opt-impact{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;white-space:nowrap}
-  .impact-high{background:var(--red-dim);color:var(--red)}.impact-medium{background:var(--amber-dim);color:var(--amber)}.impact-low{background:var(--surface2);color:var(--text2)}
+  .impact-high{background:#fadbd8;color:#c0392b}.impact-medium{background:#fef5e7;color:#d68910}.impact-low{background:var(--surface2);color:var(--text2)}
   .opt-title{font-size:13px;font-weight:600;margin-bottom:2px}
   .opt-saving{font-size:11px;color:var(--green);font-weight:500}
-  .mr-banner{margin:0 24px 12px;background:var(--green-dim);border:1px solid #a2d9b1;border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px}
-  .mr-link{font-size:13px;color:var(--blue);cursor:pointer}
-  .mr-link:hover{text-decoration:underline}
-  .cache-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;background:var(--purple-dim);color:var(--purple);border:1px solid #d2b4fc;border-radius:4px;padding:2px 7px;font-weight:600;margin-left:8px}
+  .mr-banner{margin:0 24px 12px;background:#d5f4e6;border:1px solid #a8ddb5;border-radius:8px;padding:12px 16px;display:flex;align-items:center;gap:12px}
+  .mr-link{font-size:13px;color:#34495e;cursor:pointer;transition:color .15s ease}
+  .mr-link:hover{text-decoration:underline;color:#2c3e50}
+  .cache-badge{display:inline-flex;align-items:center;gap:4px;font-size:10px;background:#ecf0f1;color:#34495e;border:1px solid #bdc3c7;border-radius:4px;padding:2px 7px;font-weight:600;margin-left:8px}
   .actions-row{display:flex;gap:10px;padding:14px 24px}
   .btn{flex:1;padding:10px 14px;border-radius:6px;border:none;font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .1s;text-decoration:none}
-  .btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:#1a6f2f}
+  .btn-primary{background:#27ae60;color:#fff}.btn-primary:hover{background:#229954}
   .btn-secondary{background:var(--surface);color:var(--text);border:1px solid var(--border)}.btn-secondary:hover{background:var(--surface2)}
   .history-item{padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer}
   .history-item:hover{background:var(--surface2)}
@@ -196,7 +196,7 @@ async function loadHistory(){
     list.innerHTML=rows.map(r=>`
       <div class="history-item" onclick='renderDetail(${JSON.stringify(r)})'>
         <div class="history-title">Pipeline #${r.pipeline_id}
-          <span class="pipe-tag ${r.status==='mr_created'?'tag-ok':'tag-fail'}" style="margin-left:6px;">${r.status==='mr_created'?'✓ Fixed':'✕ Error'}</span>
+          <span class="pipe-tag ${r.status==='mr_created'?'tag-ok':'tag-fail'}" style="margin-left:6px;">${r.status==='mr_created'?'Fixed':'Error'}</span>
           <span class="pipe-tag ${r.platform==='github'?'tag-github':'tag-gitlab'}">${r.platform||'gitlab'}</span>
         </div>
         <div class="history-meta">${(r.root_cause||'Unknown').slice(0,60)}</div>
@@ -236,7 +236,7 @@ function renderSidebar(){
     const p=pipelines[id];
     const dc=p.status==='mr_created'?'ok':['analyzing','generating_fix','creating_mr'].includes(p.status)?'working':'fail';
     const tc=p.status==='mr_created'?'tag-ok':['analyzing','generating_fix','creating_mr'].includes(p.status)?'tag-working':'tag-fail';
-    const tl={analyzing:'⟳ Analyzing',generating_fix:'⟳ Generating',creating_mr:'⟳ Creating MR',mr_created:'✓ Fixed',error:'✕ Error'}[p.status]||'● Failed';
+    const tl={analyzing:'Analyzing',generating_fix:'Generating',creating_mr:'Creating MR',mr_created:'Fixed',error:'Error'}[p.status]||'Failed';
     return `<div class="pipeline-item status-${p.status} ${selectedId===id?'active':''}" onclick="selectPipeline('${id}')">
       <div class="sdot ${dc}"></div>
       <div class="pipe-info">
@@ -245,7 +245,7 @@ function renderSidebar(){
         <div style="margin-top:4px;">
           <span class="pipe-tag ${p.platform==='github'?'tag-github':'tag-gitlab'}">${p.platform||'gitlab'}</span>
           <span class="pipe-tag ${tc}" style="margin-left:4px;">${tl}</span>
-          ${p.from_cache?'<span class="pipe-tag tag-cache" style="margin-left:4px;">⚡ cached</span>':''}
+          ${p.from_cache?'<span class="pipe-tag tag-cache" style="margin-left:4px;">Cached</span>':''}
         </div>
       </div>
     </div>`;
@@ -259,7 +259,7 @@ function renderDetail(p){
   const order=['analyzing','generating_fix','creating_mr','mr_created'];
   const cur=order.indexOf(p.status);
   const stepCls=s=>{const me=order.indexOf(s);return cur>me?'step-done':cur===me?'step-active':'step-pending';};
-  const stepLbl=(s,l)=>{const c=stepCls(s);return`<div class="agent-step ${c}">${c==='step-done'?'✓ ':c==='step-active'?'⟳ ':'○ '}${l}</div>`;};
+  const stepLbl=(s,l)=>{const c=stepCls(s);return`<div class="agent-step ${c}">${c==='step-done'?'Done':c==='step-active'?'Running':'Pending'} - ${l}</div>`;};
   const isWorking=['analyzing','generating_fix','creating_mr'].includes(p.status);
   const sbClass=p.status==='mr_created'?'sb-done':p.status==='error'?'sb-error':isWorking?'sb-working':'sb-failed';
   const sbLabel={analyzing:'Analyzing logs',generating_fix:'Generating fix',creating_mr:'Creating MR',mr_created:'Merge request created',error:'Error'}[p.status]||'Failed';
@@ -278,12 +278,12 @@ function renderDetail(p){
   if(hasVulns||hasSecrets){
     secHTML='<div class="section"><div class="section-title">Security</div>';
     if(hasSecrets){
-      secHTML+=`<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px;">⚠️ Secrets in Logs</div>`;
+      secHTML+=`<div style="margin-bottom:10px;"><div style="font-size:11px;font-weight:700;color:var(--red);margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px;">Secrets in Logs</div>`;
       p.secrets_found.forEach(s=>{secHTML+=`<div class="alert-box alert-critical"><div class="alert-title">${esc(s.type.replace(/_/g,' '))}<span class="severity-badge sev-${s.severity}">${s.severity}</span></div><div class="alert-meta">In ${esc(s.source)} · line ${s.line} · ${esc(s.redacted_value)}</div><div class="alert-meta" style="color:var(--red);margin-top:2px;">${esc(s.recommendation)}</div></div>`;});
       secHTML+='</div>';
     }
     if(hasVulns){
-      secHTML+=`<div><div style="font-size:11px;font-weight:700;color:var(--amber);margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px;">🔒 Vulnerable Packages</div>`;
+      secHTML+=`<div><div style="font-size:11px;font-weight:700;color:var(--amber);margin-bottom:6px;text-transform:uppercase;letter-spacing:.6px;">Vulnerable Packages</div>`;
       p.vulnerabilities.forEach(v=>{secHTML+=`<div class="alert-box alert-${v.severity}"><div class="alert-title">${esc(v.package)} ${esc(v.current_version)}<span class="severity-badge sev-${v.severity}">${v.severity}</span></div><div class="alert-meta">${esc(v.cve)} — ${esc(v.description)}</div><div class="alert-meta" style="margin-top:2px;">Fix: ${esc(v.recommendation)}</div></div>`;});
       secHTML+='</div>';
     }
@@ -297,7 +297,7 @@ function renderDetail(p){
     optHTML+='</div>';
   }
 
-  const mrBanner=p.mr_url?`<div class="mr-banner"><div style="font-size:18px;color:var(--green);">✓</div><div><div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:2px;">Merge request created${p.from_cache?'<span class="cache-badge">⚡ from cache</span>':''}</div><a class="mr-link" href="${esc(p.mr_url)}" target="_blank">${esc(p.mr_url)}</a><div style="font-size:11px;color:var(--text2);margin-top:2px;">Ready for review</div></div></div>`:'';
+  const mrBanner=p.mr_url?`<div class="mr-banner"><div style="font-size:18px;color:var(--green);">Done</div><div><div style="font-size:13px;font-weight:600;color:var(--green);margin-bottom:2px;">Merge request created${p.from_cache?'<span class="cache-badge">Cached</span>':''}</div><a class="mr-link" href="${esc(p.mr_url)}" target="_blank">${esc(p.mr_url)}</a><div style="font-size:11px;color:var(--text2);margin-top:2px;">Ready for review</div></div></div>`:'';
 
   content.innerHTML=`
     <div class="hero-panel">
@@ -308,7 +308,7 @@ function renderDetail(p){
     <div class="stats-row">
       <div class="stat-card"><div class="stat-label">Status</div><div class="stat-value" style="font-size:14px;color:var(--text2);">${p.status}</div></div>
       <div class="stat-card"><div class="stat-label">Confidence</div><div class="stat-value" style="color:var(--blue);">${confPct!==null?confPct+'%':'—'}</div></div>
-      <div class="stat-card"><div class="stat-label">Security</div><div class="stat-value" style="font-size:14px;color:${hasVulns||hasSecrets?'var(--red)':'var(--green)'};">${hasVulns||hasSecrets?`${(p.vulnerabilities?.length||0)+(p.secrets_found?.length||0)} issues`:'✓ Clean'}</div></div>
+      <div class="stat-card"><div class="stat-label">Security</div><div class="stat-value" style="font-size:14px;color:${hasVulns||hasSecrets?'var(--red)':'var(--green)'};">${hasVulns||hasSecrets?`${(p.vulnerabilities?.length||0)+(p.secrets_found?.length||0)} issues`:'Clean'}</div></div>
       <div class="stat-card"><div class="stat-label">Optimizations</div><div class="stat-value" style="font-size:14px;color:var(--amber);">${p.optimizer_suggestions?.length?p.optimizer_suggestions.length+' tips':'—'}</div></div>
     </div>
     ${mrBanner}
@@ -318,7 +318,7 @@ function renderDetail(p){
         <div class="agent-header">
           <div class="agent-avatar"><img src="/static/assets/robot.svg" style="width:16px;height:16px;display:block;" alt="Agent" /></div>
           <div style="flex:1;"><div style="font-size:13px;font-weight:600;">Repair Agent</div><div style="font-size:11px;color:var(--text2);">${sbLabel}${isWorking?'<span class="dots" style="margin-left:2px;"><span>.</span><span>.</span><span>.</span></span>':''}</div></div>
-          ${p.from_cache?'<span class="cache-badge">⚡ cached fix</span>':''}
+          ${p.from_cache?'<span class="cache-badge">Cached fix</span>':''}
         </div>
         <div class="agent-body">
           <div class="agent-steps">${stepLbl('analyzing','Fetch logs')}${stepLbl('generating_fix','Generate fix')}${stepLbl('creating_mr','Create MR')}${stepLbl('mr_created','Done')}</div>
@@ -331,8 +331,8 @@ function renderDetail(p){
     </div>
     ${explainHTML}${secHTML}${optHTML}
     <div class="actions-row">
-      ${p.mr_url?`<a href="${esc(p.mr_url)}" target="_blank" class="btn btn-primary" style="text-decoration:none;">→ Review MR</a>`:''}
-      <button class="btn btn-secondary" onclick="poll()">↻ Refresh</button>
+      ${p.mr_url?`<a href="${esc(p.mr_url)}" target="_blank" class="btn btn-primary" style="text-decoration:none;">Review MR</a>`:''}
+      <button class="btn btn-secondary" onclick="poll()">Refresh</button>
     </div>`;
 }
 

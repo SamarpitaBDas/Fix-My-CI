@@ -1,10 +1,10 @@
 <div align="center">
 
-# 🔧 Fix My CI
+# Fix My CI
 
 ### AI-powered GitLab pipeline repair agent
 
-*Your pipeline broke. I already fixed it. Please review this PR.*
+*Your pipeline broke. It's now fixed. Please review this PR.*
 
 [![Python](https://img.shields.io/badge/Python-3.11+-blue?style=flat-square&logo=python)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111-green?style=flat-square&logo=fastapi)](https://fastapi.tiangolo.com)
@@ -42,14 +42,14 @@ No more spending 20 minutes reading logs. The agent does it in under 60 seconds.
 ```
 $ git push origin main
 
-Pipeline #1847 failed ✗
+Pipeline #1847 failed
   └── install-deps: ModuleNotFoundError: No module named 'pandas'
 
 Fix My CI Agent running...
-  ✓ Fetched 847 log lines
-  ✓ Root cause: pandas==1.4.0 incompatible with Python 3.11
-  ✓ Fix: upgrade to pandas==2.1.0 (confidence: 96%)
-  ✓ MR !48 opened → gitlab.com/acme/api/-/merge_requests/48
+  [OK] Fetched 847 log lines
+  [OK] Root cause: pandas==1.4.0 incompatible with Python 3.11
+  [OK] Fix: upgrade to pandas==2.1.0 (confidence: 96%)
+  [OK] MR !48 opened → gitlab.com/acme/api/-/merge_requests/48
 
 Done in 43 seconds.
 ```
@@ -58,15 +58,15 @@ Done in 43 seconds.
 
 ## Features
 
-| | Feature | Details |
-|---|---|---|
-| 🤖 | **Automatic detection** | GitLab webhook fires on every pipeline failure |
-| ⚡ | **Instant fixes** | 13+ known patterns resolved without any LLM call |
-| 🧠 | **AI-powered analysis** | Claude or OpenRouter for complex, unknown failures |
-| 🔀 | **Auto Merge Request** | Creates branch, commits fix, opens MR with explanation |
-| 📊 | **Live dashboard** | Real-time pipeline status, confidence scores, MR links |
-| 🔁 | **Self-healing** | Optional: auto-retry pipeline after fix is applied |
-| 🔌 | **Multi-provider** | Claude (Anthropic), OpenRouter (free), or mock mode |
+| Feature | Details |
+|---|---|
+| **Automatic detection** | GitLab webhook fires on every pipeline failure |
+| **Instant fixes** | 13+ known patterns resolved without any LLM call |
+| **AI-powered analysis** | Claude or OpenRouter for complex, unknown failures |
+| **Auto Merge Request** | Creates branch, commits fix, opens MR with explanation |
+| **Live dashboard** | Real-time pipeline status, confidence scores, MR links |
+| **Self-healing** | Optional: auto-retry pipeline after fix is applied |
+| **Multi-provider** | Claude (Anthropic), OpenRouter (free), or mock mode |
 
 ---
 
