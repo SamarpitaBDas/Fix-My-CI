@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi import FastAPI, HTTPException, BackgroundTasks, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -12,17 +12,14 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from agent.pipeline_listener import PipelineListener
 from agent.log_parser import LogParser
 from agent.fix_generator import FixGenerator
+from agent.security_scanner import SecurityScanner
+from agent.pipeline_optimizer import PipelineOptimizer
 from utils.gitlab_api import GitLabAPI
+from utils.github_api import GitHubAPI
+from utils.database import save_fix, get_history, get_stats, find_similar_fix
 
-app = FastAPI(title="Fix My CI", version="1.0.0")
-
-# Mount assets folder
-if os.path.exists("assets"):
-    app.mount("/assets", StaticFiles(directory="assets"), name="assets")
-
-# Mount frontend static files (only if directory exists)
-if os.path.exists("frontend/static"):
-    app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
+app = FastAPI(title="Fix My CI", version="2.0.0")
+app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
 
 
 class WebhookPayload(BaseModel):
@@ -38,19 +35,10 @@ class ManualFixRequest(BaseModel):
     pipeline_id: str
     gitlab_token: str
     gitlab_url: str = "https://gitlab.com"
+    platform: str = "gitlab"
 
 
-class FixStatus(BaseModel):
-    pipeline_id: str
-    status: str
-    root_cause: Optional[str] = None
-    fix_description: Optional[str] = None
-    mr_url: Optional[str] = None
-    confidence: Optional[float] = None
-
-
-# In-memory store for demo (use Redis/DB in production)
-fix_statuses: dict[str, FixStatus] = {}
+fix_statuses: dict[str, dict] = {}
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -61,52 +49,50 @@ async def root():
 
 @app.post("/webhook/gitlab")
 async def gitlab_webhook(payload: WebhookPayload, background_tasks: BackgroundTasks):
-    """
-    Receives GitLab pipeline failure webhooks and kicks off the fix agent.
-    Configure in GitLab: Settings > Webhooks > Pipeline events
-    """
     if payload.object_kind != "pipeline":
         return {"status": "ignored", "reason": "not a pipeline event"}
-
     attrs = payload.object_attributes
     if attrs.get("status") != "failed":
         return {"status": "ignored", "reason": "pipeline not failed"}
-
     pipeline_id = str(attrs.get("id"))
     project_id = str(payload.project.get("id"))
+    token = os.getenv("GITLAB_TOKEN", "")
+    gitlab_url = os.getenv("GITLAB_URL", "https://gitlab.com")
+    fix_statuses[pipeline_id] = {"pipeline_id": pipeline_id, "status": "analyzing", "platform": "gitlab"}
+    background_tasks.add_task(run_gitlab_agent, project_id, pipeline_id, token, gitlab_url)
+    return {"status": "accepted", "pipeline_id": pipeline_id}
 
-    fix_statuses[pipeline_id] = FixStatus(
-        pipeline_id=pipeline_id,
-        status="analyzing"
-    )
 
-    background_tasks.add_task(run_fix_agent, project_id, pipeline_id)
-
-    return {"status": "accepted", "pipeline_id": pipeline_id, "message": "Fix agent started"}
+@app.post("/webhook/github")
+async def github_webhook(request: Request, background_tasks: BackgroundTasks):
+    event = request.headers.get("X-GitHub-Event", "")
+    if event != "workflow_run":
+        return {"status": "ignored"}
+    body = await request.json()
+    if body.get("action") != "completed":
+        return {"status": "ignored"}
+    run = body.get("workflow_run", {})
+    if run.get("conclusion") != "failure":
+        return {"status": "ignored"}
+    repo = body.get("repository", {})
+    owner = repo.get("owner", {}).get("login", "")
+    repo_name = repo.get("name", "")
+    run_id = str(run.get("id", ""))
+    token = os.getenv("GITHUB_TOKEN", "")
+    fix_statuses[run_id] = {"pipeline_id": run_id, "status": "analyzing", "platform": "github"}
+    background_tasks.add_task(run_github_agent, owner, repo_name, run_id, token)
+    return {"status": "accepted", "run_id": run_id}
 
 
 @app.post("/fix/manual")
 async def manual_fix(request: ManualFixRequest, background_tasks: BackgroundTasks):
-    """Trigger a fix manually by providing pipeline details."""
-    fix_statuses[request.pipeline_id] = FixStatus(
-        pipeline_id=request.pipeline_id,
-        status="analyzing"
-    )
-
-    background_tasks.add_task(
-        run_fix_agent,
-        request.project_id,
-        request.pipeline_id,
-        request.gitlab_token,
-        request.gitlab_url
-    )
-
+    fix_statuses[request.pipeline_id] = {"pipeline_id": request.pipeline_id, "status": "analyzing", "platform": request.platform}
+    background_tasks.add_task(run_gitlab_agent, request.project_id, request.pipeline_id, request.gitlab_token, request.gitlab_url)
     return {"status": "accepted", "pipeline_id": request.pipeline_id}
 
 
 @app.get("/fix/status/{pipeline_id}")
 async def get_fix_status(pipeline_id: str):
-    """Poll for the fix status of a given pipeline."""
     if pipeline_id not in fix_statuses:
         raise HTTPException(status_code=404, detail="Pipeline not found")
     return fix_statuses[pipeline_id]
@@ -114,109 +100,175 @@ async def get_fix_status(pipeline_id: str):
 
 @app.get("/fix/all")
 async def get_all_fixes():
-    """Get all tracked pipeline fix statuses."""
     return list(fix_statuses.values())
+
+
+@app.get("/history")
+async def get_fix_history(limit: int = 50):
+    return get_history(limit=limit)
+
+
+@app.get("/stats")
+async def get_fix_stats():
+    return get_stats()
 
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "fix-my-ci"}
+    return {"status": "ok", "service": "fix-my-ci", "version": "2.0.0"}
 
 
-async def run_fix_agent(
-    project_id: str,
-    pipeline_id: str,
-    gitlab_token: str = None,
-    gitlab_url: str = "https://gitlab.com"
-):
-    """Core agent workflow: fetch → parse → fix → MR"""
+async def run_gitlab_agent(project_id: str, pipeline_id: str, token: str, gitlab_url: str):
     try:
-        token = gitlab_token or os.getenv("GITLAB_TOKEN", "")
         gitlab = GitLabAPI(gitlab_url, token)
         listener = PipelineListener(gitlab)
         parser = LogParser()
         generator = FixGenerator()
+        scanner = SecurityScanner()
+        optimizer = PipelineOptimizer()
 
-        # Step 1: Fetch pipeline data and logs
-        print(f"[Agent] Fetching logs for pipeline {pipeline_id}...")
         pipeline_data = await listener.get_pipeline_data(project_id, pipeline_id)
         logs = await listener.get_failed_job_logs(project_id, pipeline_id)
         ci_config = await listener.get_ci_config(project_id, pipeline_data.get("sha", ""))
-
-        # Step 2: Parse the error
-        print(f"[Agent] Parsing error from logs...")
         parsed = parser.parse(logs)
 
-        fix_statuses[pipeline_id] = FixStatus(
-            pipeline_id=pipeline_id,
-            status="generating_fix",
-            root_cause=parsed.get("root_cause")
-        )
+        _update_status(pipeline_id, {"status": "generating_fix", "root_cause": parsed.get("root_cause"), "category": parsed.get("category"), "platform": "gitlab"})
 
-        # Step 3: Generate fix
-        print(f"[Agent] Generating fix...")
-        fix_result = await generator.generate_fix(
-            logs=logs,
-            ci_config=ci_config,
-            parsed_error=parsed,
-            project_id=project_id
-        )
+        cached = find_similar_fix(parsed.get("pattern_name", ""))
+        if cached:
+            fix_result = cached
+            fix_result["from_cache"] = True
+        else:
+            fix_result = await generator.generate_fix(logs=logs, ci_config=ci_config, parsed_error=parsed, project_id=project_id)
 
-        fix_statuses[pipeline_id] = FixStatus(
-            pipeline_id=pipeline_id,
-            status="creating_mr",
-            root_cause=parsed.get("root_cause"),
-            fix_description=fix_result.get("description"),
-            confidence=fix_result.get("confidence")
-        )
+        security = scanner.scan_all(logs, fix_result.get("file_changes", []))
+        optimizer_suggestions = optimizer.analyze(ci_config, logs)
 
-        # Step 4: Create MR with the fix
-        print(f"[Agent] Creating merge request...")
+        _update_status(pipeline_id, {"status": "creating_mr"})
+
         branch_name = f"fix/ci-pipeline-{pipeline_id}"
         mr_url = await gitlab.create_fix_mr(
             project_id=project_id,
             branch_name=branch_name,
             file_changes=fix_result.get("file_changes", []),
             title=f"fix: {fix_result.get('description', 'auto CI fix')} [auto-fix]",
-            description=build_mr_description(parsed, fix_result),
-            source_branch=pipeline_data.get("ref", "main")
+            description=_build_mr_description(parsed, fix_result, security, optimizer_suggestions),
+            source_branch=pipeline_data.get("ref", "main"),
         )
 
-        fix_statuses[pipeline_id] = FixStatus(
-            pipeline_id=pipeline_id,
-            status="mr_created",
-            root_cause=parsed.get("root_cause"),
-            fix_description=fix_result.get("description"),
-            mr_url=mr_url,
-            confidence=fix_result.get("confidence")
-        )
-
-        print(f"[Agent] Done! MR created: {mr_url}")
+        final = {
+            "pipeline_id": pipeline_id, "project_id": project_id, "platform": "gitlab",
+            "status": "mr_created", "root_cause": parsed.get("root_cause"),
+            "category": parsed.get("category"), "pattern_name": parsed.get("pattern_name"),
+            "fix_description": fix_result.get("description"),
+            "explain_text": fix_result.get("explanation"),
+            "file_changes": fix_result.get("file_changes", []),
+            "mr_url": mr_url, "confidence": fix_result.get("confidence"),
+            "vulnerabilities": security.get("vulnerabilities", []),
+            "secrets_found": security.get("secrets_found", []),
+            "optimizer_suggestions": [{"title": s["title"], "impact": s["impact"], "estimated_saving": s["estimated_saving"]} for s in optimizer_suggestions],
+            "from_cache": fix_result.get("from_cache", False),
+        }
+        fix_statuses[pipeline_id] = final
+        save_fix(final)
 
     except Exception as e:
-        print(f"[Agent] Error: {e}")
-        fix_statuses[pipeline_id] = FixStatus(
-            pipeline_id=pipeline_id,
-            status="error",
-            root_cause=str(e)
+        print(f"[GitLab Agent] Error: {e}")
+        fix_statuses[pipeline_id] = {"pipeline_id": pipeline_id, "status": "error", "root_cause": str(e)}
+        save_fix({"pipeline_id": pipeline_id, "status": "error", "root_cause": str(e)})
+
+
+async def run_github_agent(owner: str, repo: str, run_id: str, token: str):
+    try:
+        github = GitHubAPI(token=token)
+        parser = LogParser()
+        generator = FixGenerator()
+        scanner = SecurityScanner()
+        optimizer = PipelineOptimizer()
+
+        logs = await github.get_failed_job_logs(owner, repo, run_id)
+        ci_config = await github.get_ci_config(owner, repo)
+        parsed = parser.parse(logs)
+
+        _update_status(run_id, {"status": "generating_fix", "root_cause": parsed.get("root_cause"), "platform": "github"})
+
+        cached = find_similar_fix(parsed.get("pattern_name", ""))
+        fix_result = cached if cached else await generator.generate_fix(logs=logs, ci_config=ci_config, parsed_error=parsed, project_id=f"{owner}/{repo}")
+
+        security = scanner.scan_all(logs, fix_result.get("file_changes", []))
+        optimizer_suggestions = optimizer.analyze(ci_config, logs)
+
+        _update_status(run_id, {"status": "creating_mr"})
+
+        branch_name = f"fix/ci-run-{run_id}"
+        pr_url = await github.create_fix_pr(
+            owner=owner, repo=repo, branch_name=branch_name,
+            file_changes=fix_result.get("file_changes", []),
+            title=f"fix: {fix_result.get('description', 'auto CI fix')} [auto-fix]",
+            description=_build_mr_description(parsed, fix_result, security, optimizer_suggestions),
+            base_branch="main",
         )
 
+        final = {
+            "pipeline_id": run_id, "project_id": f"{owner}/{repo}", "platform": "github",
+            "status": "mr_created", "root_cause": parsed.get("root_cause"),
+            "fix_description": fix_result.get("description"),
+            "explain_text": fix_result.get("explanation"),
+            "mr_url": pr_url, "confidence": fix_result.get("confidence"),
+            "vulnerabilities": security.get("vulnerabilities", []),
+            "secrets_found": security.get("secrets_found", []),
+            "optimizer_suggestions": [{"title": s["title"], "impact": s["impact"], "estimated_saving": s["estimated_saving"]} for s in optimizer_suggestions],
+        }
+        fix_statuses[run_id] = final
+        save_fix(final)
 
-def build_mr_description(parsed: dict, fix_result: dict) -> str:
+    except Exception as e:
+        print(f"[GitHub Agent] Error: {e}")
+        fix_statuses[run_id] = {"pipeline_id": run_id, "status": "error", "root_cause": str(e), "platform": "github"}
+
+
+def _update_status(pipeline_id: str, updates: dict):
+    if pipeline_id in fix_statuses:
+        fix_statuses[pipeline_id].update(updates)
+    else:
+        fix_statuses[pipeline_id] = updates
+
+
+def _build_mr_description(parsed: dict, fix_result: dict, security: dict, optimizer: list) -> str:
+    vuln_section = ""
+    if security.get("vulnerabilities"):
+        vuln_section = "\n### 🔒 Vulnerabilities Found\n"
+        for v in security["vulnerabilities"]:
+            vuln_section += f"- **{v['package']}** {v['current_version']}: {v['cve']} ({v['severity']}) — {v['description']}\n"
+
+    secret_section = ""
+    if security.get("secrets_found"):
+        secret_section = "\n### ⚠️ Secrets Detected in Logs\n"
+        for s in security["secrets_found"]:
+            secret_section += f"- **{s['type']}** found in `{s['source']}` (line {s['line']}) — {s['recommendation']}\n"
+
+    optimizer_section = ""
+    if optimizer:
+        optimizer_section = "\n### ⚡ Optimization Suggestions\n"
+        for o in optimizer[:3]:
+            optimizer_section += f"- **{o['title']}** (impact: {o['impact']}) — saves {o['estimated_saving']}\n"
+
     return f"""## 🤖 Auto-fix by Fix My CI Agent
 
 ### Root Cause
 {parsed.get('root_cause', 'Unknown')}
 
 ### Fix Applied
-{fix_result.get('description', 'See diff below')}
+{fix_result.get('description', 'See diff')}
+
+### Explanation
+{fix_result.get('explanation', '')}
 
 ### Confidence
-{fix_result.get('confidence', 0) * 100:.0f}%
-
+{(fix_result.get('confidence') or 0) * 100:.0f}%
+{vuln_section}{secret_section}{optimizer_section}
 ---
-*This MR was automatically generated by the Fix My CI agent.*
-*Please review the changes before merging.*
+*Auto-generated by [Fix My CI](https://github.com/SamarpitaBDas/fix-my-ci). Please review before merging.*
 """
 
 
