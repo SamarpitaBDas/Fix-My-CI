@@ -54,11 +54,19 @@ async def gitlab_webhook(payload: WebhookPayload, background_tasks: BackgroundTa
     attrs = payload.object_attributes
     if attrs.get("status") != "failed":
         return {"status": "ignored", "reason": "pipeline not failed"}
+    pipeline_id = str(attrs.get("id"))
+    project_id = str(payload.project.get("id"))
+
+    # Skip if already processed this exact pipeline
+    if pipeline_id in fix_statuses:
+        existing = fix_statuses[pipeline_id]
+        if existing.get("status") in ("analyzing", "generating_fix", "creating_mr", "mr_created"):
+            return {"status": "ignored", "reason": f"pipeline {pipeline_id} already processed", "current_status": existing.get("status")}
+
     rate = check_rate_limit()
     if not rate["allowed"]:
         return {"status": "rate_limited", "message": f"Daily limit of {rate['limit']} fixes reached. Resets at midnight UTC.", "used": rate["used"], "limit": rate["limit"]}
-    pipeline_id = str(attrs.get("id"))
-    project_id = str(payload.project.get("id"))
+
     token = os.getenv("GITLAB_TOKEN", "")
     gitlab_url = os.getenv("GITLAB_URL", "https://gitlab.com")
     increment_usage()
@@ -83,6 +91,12 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
     repo_name = repo.get("name", "")
     run_id = str(run.get("id", ""))
     token = os.getenv("GITHUB_TOKEN", "")
+    # Skip if already processed
+    if run_id in fix_statuses:
+        existing = fix_statuses[run_id]
+        if existing.get("status") in ("analyzing", "generating_fix", "creating_mr", "mr_created"):
+            return {"status": "ignored", "reason": f"run {run_id} already processed"}
+
     rate = check_rate_limit()
     if not rate["allowed"]:
         return {"status": "rate_limited", "message": f"Daily limit of {rate['limit']} fixes reached. Resets at midnight UTC.", "used": rate["used"], "limit": rate["limit"]}

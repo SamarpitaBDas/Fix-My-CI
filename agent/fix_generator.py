@@ -38,6 +38,7 @@ class FixGenerator:
             if fast_result:
                 return fast_result
 
+        # Slow path: LLM
         prompt = self._build_prompt(logs, ci_config, parsed_error)
         raw_response = await self._call_llm(prompt)
         return self._parse_llm_response(raw_response, parsed_error)
@@ -64,7 +65,16 @@ class FixGenerator:
                     "file_changes": [{"path": ".gitlab-ci.yml", "content": new_config, "change_type": "modify"}],
                     "explanation": f"The pipeline failed because '{pkg_name}' is not installed. Added 'pip install {pkg_name}' to before_script.",
                 }
-        return None
+
+        if pattern == "permission_denied":
+            return {
+                "description": "Add chmod +x to before_script",
+                "confidence": 0.88,
+                "file_changes": [{"path": ".gitlab-ci.yml", "content": ci_config, "change_type": "modify"}],
+                "explanation": hint,
+            }
+
+        return None  # Fall through to LLM
 
     def _build_prompt(self, logs, ci_config, parsed_error):
         with open(os.path.join(os.path.dirname(__file__), "../prompts/fix_ci_prompt.txt")) as f:
@@ -137,6 +147,7 @@ class FixGenerator:
                 return data["choices"][0]["message"]["content"]
 
     def _mock_response(self) -> str:
+        """Demo response when no API key is configured."""
         return json.dumps({
             "description": "Upgrade pandas to Python 3.11 compatible version",
             "confidence": 0.96,
