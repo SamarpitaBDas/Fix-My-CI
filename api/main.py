@@ -16,8 +16,7 @@ from agent.security_scanner import SecurityScanner
 from agent.pipeline_optimizer import PipelineOptimizer
 from utils.gitlab_api import GitLabAPI
 from utils.github_api import GitHubAPI
-from utils.database import save_fix, get_history, get_stats, find_similar_fix, check_rate_limit, increment_usage, is_pipeline_processed, mark_pipeline_seen
-
+from utils.database import save_fix, get_history, get_stats, find_similar_fix,check_rate_limit, increment_usage, is_pipeline_processed,mark_pipeline_seen, is_project_recently_fixed
 app = FastAPI(title="Fix My CI", version="2.0.0")
 app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
 
@@ -66,7 +65,9 @@ async def gitlab_webhook(payload: WebhookPayload, background_tasks: BackgroundTa
         existing = fix_statuses[pipeline_id]
         if existing.get("status") in ("analyzing", "generating_fix", "creating_mr", "mr_created"):
             return {"status": "ignored", "reason": f"pipeline {pipeline_id} already in progress"}
-
+    # Block if same project was fixed recently
+    if is_project_recently_fixed(project_id, within_minutes=10):
+        return {"status": "ignored", "reason": f"project {project_id} was fixed recently, cooling down"}
     rate = check_rate_limit()
     if not rate["allowed"]:
         return {"status": "rate_limited", "message": f"Daily limit of {rate['limit']} fixes reached. Resets at midnight UTC.", "used": rate["used"], "limit": rate["limit"]}

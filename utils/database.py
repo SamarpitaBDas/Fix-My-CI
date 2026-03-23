@@ -141,6 +141,22 @@ def check_rate_limit() -> dict:
         "limit": DAILY_LIMIT,
         "remaining": remaining,
     }
+    
+    
+def is_project_recently_fixed(project_id: str, within_minutes: int = 10) -> bool:
+    """Block fixing the same project more than once every N minutes."""
+    conn = get_conn()
+    c = conn.cursor()
+    c.execute("""
+        SELECT id FROM fix_history
+        WHERE project_id = ?
+        AND status IN ('mr_created', 'analyzing', 'generating_fix', 'creating_mr')
+        AND created_at > datetime('now', ? )
+        LIMIT 1
+    """, (project_id, f'-{within_minutes} minutes'))
+    row = c.fetchone()
+    conn.close()
+    return row is not None
 
 
 # ── Fix History ───────────────────────────────────────────────────────────────
