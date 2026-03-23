@@ -66,6 +66,39 @@ def init_db():
     conn.close()
 
 
+# ── Deduplication ────────────────────────────────────────────────────────────
+
+def is_pipeline_processed(pipeline_id: str) -> bool:
+    """
+    Check SQLite directly — survives server restarts.
+    Returns True if this pipeline_id has already been processed.
+    """
+    conn = get_conn()
+    c = conn.cursor()
+    c.execute(
+        "SELECT status FROM fix_history WHERE pipeline_id = ? AND status IN ('mr_created','analyzing','generating_fix','creating_mr','error') LIMIT 1",
+        (pipeline_id,)
+    )
+    row = c.fetchone()
+    conn.close()
+    return row is not None
+
+
+def mark_pipeline_seen(pipeline_id: str):
+    """
+    Insert a placeholder record immediately so concurrent webhook calls
+    are blocked before the agent even starts.
+    """
+    conn = get_conn()
+    c = conn.cursor()
+    c.execute("""
+        INSERT OR IGNORE INTO fix_history (pipeline_id, status, created_at)
+        VALUES (?, 'analyzing', datetime('now'))
+    """, (pipeline_id,))
+    conn.commit()
+    conn.close()
+
+
 # ── Rate Limiting ─────────────────────────────────────────────────────────────
 
 def get_today_usage() -> int:

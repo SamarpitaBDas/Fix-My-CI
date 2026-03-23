@@ -16,7 +16,7 @@ from agent.security_scanner import SecurityScanner
 from agent.pipeline_optimizer import PipelineOptimizer
 from utils.gitlab_api import GitLabAPI
 from utils.github_api import GitHubAPI
-from utils.database import save_fix, get_history, get_stats, find_similar_fix, check_rate_limit, increment_usage
+from utils.database import save_fix, get_history, get_stats, find_similar_fix, check_rate_limit, increment_usage, is_pipeline_processed, mark_pipeline_seen
 
 app = FastAPI(title="Fix My CI", version="2.0.0")
 app.mount("/static", StaticFiles(directory="frontend/static"), name="static")
@@ -57,11 +57,15 @@ async def gitlab_webhook(payload: WebhookPayload, background_tasks: BackgroundTa
     pipeline_id = str(attrs.get("id"))
     project_id = str(payload.project.get("id"))
 
-    # Skip if already processed this exact pipeline
+    # Check DB first — survives server restarts (free tier spins down)
+    if is_pipeline_processed(pipeline_id):
+        return {"status": "ignored", "reason": f"pipeline {pipeline_id} already processed"}
+
+    # Also check in-memory for currently running jobs
     if pipeline_id in fix_statuses:
         existing = fix_statuses[pipeline_id]
         if existing.get("status") in ("analyzing", "generating_fix", "creating_mr", "mr_created"):
-            return {"status": "ignored", "reason": f"pipeline {pipeline_id} already processed", "current_status": existing.get("status")}
+            return {"status": "ignored", "reason": f"pipeline {pipeline_id} already in progress"}
 
     rate = check_rate_limit()
     if not rate["allowed"]:
@@ -70,6 +74,7 @@ async def gitlab_webhook(payload: WebhookPayload, background_tasks: BackgroundTa
     token = os.getenv("GITLAB_TOKEN", "")
     gitlab_url = os.getenv("GITLAB_URL", "https://gitlab.com")
     increment_usage()
+    mark_pipeline_seen(pipeline_id)  # Write to DB immediately — blocks duplicate webhooks
     fix_statuses[pipeline_id] = {"pipeline_id": pipeline_id, "status": "analyzing", "platform": "gitlab"}
     background_tasks.add_task(run_gitlab_agent, project_id, pipeline_id, token, gitlab_url)
     return {"status": "accepted", "pipeline_id": pipeline_id}
@@ -91,16 +96,20 @@ async def github_webhook(request: Request, background_tasks: BackgroundTasks):
     repo_name = repo.get("name", "")
     run_id = str(run.get("id", ""))
     token = os.getenv("GITHUB_TOKEN", "")
-    # Skip if already processed
+    # Check DB first — survives server restarts
+    if is_pipeline_processed(run_id):
+        return {"status": "ignored", "reason": f"run {run_id} already processed"}
+
     if run_id in fix_statuses:
         existing = fix_statuses[run_id]
         if existing.get("status") in ("analyzing", "generating_fix", "creating_mr", "mr_created"):
-            return {"status": "ignored", "reason": f"run {run_id} already processed"}
+            return {"status": "ignored", "reason": f"run {run_id} already in progress"}
 
     rate = check_rate_limit()
     if not rate["allowed"]:
         return {"status": "rate_limited", "message": f"Daily limit of {rate['limit']} fixes reached. Resets at midnight UTC.", "used": rate["used"], "limit": rate["limit"]}
     increment_usage()
+    mark_pipeline_seen(run_id)
     fix_statuses[run_id] = {"pipeline_id": run_id, "status": "analyzing", "platform": "github"}
     background_tasks.add_task(run_github_agent, owner, repo_name, run_id, token)
     return {"status": "accepted", "run_id": run_id}
